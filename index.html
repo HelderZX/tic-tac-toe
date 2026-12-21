@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TIC-TAC-TOE</title>
-    <meta name="claude:search" content="TIC-TAC-TOE, o jogo do galo em português com oito modos: clássico, infinito (as peças antigas desaparecem), matrioscas, nove em um, gravidade, cinco em linha, ao contrário e selvagem. Joga-se a dois ou contra o computador, com cinco níveis e margem de erro ajustável. Tem perfil com níveis e conquistas, desafio do dia, relógio e revisão das jogadas. Visual em ardósia e vermelho.">
+    <meta name="claude:search" content="TIC-TAC-TOE, o jogo do galo em português com oito modos: clássico, infinito (as peças antigas desaparecem), matrioscas, nove em um, gravidade, cinco em linha, ao contrário e partilhado. Escolhe-se um modo, vê-se a regra num tabuleiro animado e joga-se a dois ou contra o computador, com cinco níveis e margem de erro. Tem perfil, conquistas, desafio do dia e revisão das jogadas. Visual em ardósia e vermelho.">
     <meta name="theme-color" content="#3C4354">
     <link rel="icon" href="img/logo.svg" type="image/svg+xml">
     <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
@@ -14,97 +14,39 @@
 <body>
     <div class="page">
         <header class="topbar">
-            <a class="brand" href="#inicio"><img src="img/logo.svg" alt="">TIC-TAC-TOE</a>
+            <a class="brand" href="#inicio" id="brand"><img src="img/logo.svg" alt="">TIC-TAC-TOE</a>
+            <button type="button" class="pill pill--back" id="nav-back" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Modos</span>
+            </button>
+            <p class="where" id="where" hidden></p>
             <div class="topbar-actions">
                 <button type="button" class="pill pill--sound" data-sound-toggle>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
                     <span class="pill-text">Som: ligado</span>
                 </button>
-                <button type="button" class="pill" id="nav-perfil" aria-pressed="false">Perfil</button>
-                <button type="button" class="pill" id="nav-novo" hidden>Novo jogo</button>
+                <button type="button" class="pill pill--icon" id="nav-info" aria-label="Regras e placar" hidden>?</button>
+                <button type="button" class="pill pill--me" id="nav-perfil" aria-label="Perfil"><span class="glyph" id="me-sym"></span><span id="me-level"></span></button>
             </div>
         </header>
 
         <main class="view home" id="v-home">
-            <div class="home-body">
-                <h1 class="title">TIC-TAC-TOE</h1>
-                <div class="home-cols">
-                    <div class="home-col">
-                        <div class="seg seg--mode" role="radiogroup" aria-label="Adversário">
-                            <label><input type="radio" name="mode" value="pvp"><span>Dois jogadores</span></label>
-                            <label><input type="radio" name="mode" value="cpu"><span><span class="only-desk">Contra o computador</span><span class="only-phone">Contra o PC</span></span></label>
-                        </div>
-                        <div class="versus" id="duel">
-                            <div class="card card--x is-active">
-                                <div class="card-symbol" id="home-sym-x" aria-hidden="true">X</div>
-                                <input id="name-x" class="card-input" type="text" maxlength="16" autocomplete="off" spellcheck="false">
-                            </div>
-                            <p class="vs" aria-hidden="true">VS</p>
-                            <div class="card card--o is-active" data-pvp-only>
-                                <div class="card-symbol" aria-hidden="true">O</div>
-                                <input id="name-o" class="card-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jogador 2" aria-label="Nome do jogador O">
-                            </div>
-                            <div class="card card--o" data-cpu-only hidden>
-                                <div class="card-symbol" id="home-sym-cpu" aria-hidden="true">O</div>
-                                <div class="card-name">Computador</div>
-                            </div>
-                        </div>
-                        <div class="option-row" data-pvp-only>
-                            <span id="l-starter">Quem começa</span>
-                            <div class="seg" role="radiogroup" aria-labelledby="l-starter">
-                                <label><input type="radio" name="starter" value="x"><span id="starter-x">Jogador 1</span></label>
-                                <label><input type="radio" name="starter" value="o"><span id="starter-o">Jogador 2</span></label>
-                                <label><input type="radio" name="starter" value="random"><span>À sorte</span></label>
-                            </div>
-                        </div>
-                        <div class="option-row" data-cpu-only hidden>
-                            <span id="l-difficulty">Dificuldade</span>
-                            <div class="seg" role="radiogroup" aria-labelledby="l-difficulty">
-                                <label><input type="radio" name="difficulty" value="easy"><span>Fácil</span></label>
-                                <label><input type="radio" name="difficulty" value="medium"><span>Médio</span></label>
-                                <label><input type="radio" name="difficulty" value="hard"><span>Difícil</span></label>
-                                <label><input type="radio" name="difficulty" value="master"><span>Mestre</span></label>
-                                <label><input type="radio" name="difficulty" value="auto"><span>Auto</span></label>
-                            </div>
-                        </div>
-                        <div class="option-row" data-cpu-only hidden>
-                            <span><label for="margin">Margem de erro</label></span>
-                            <div class="range"><input type="range" id="margin" min="0" max="60"><output id="margin-out" for="margin"></output></div>
-                        </div>
-                    </div>
-                    <div class="home-col">
-                        <div class="modes" id="modes" role="radiogroup" aria-label="Modo de jogo"></div>
-                        <p class="rule" id="rule" aria-live="polite"></p>
-                        <div class="option-row">
-                            <span id="l-clock">Relógio</span>
-                            <div class="seg" role="radiogroup" aria-labelledby="l-clock">
-                                <label><input type="radio" name="clock" value="0"><span>Sem</span></label>
-                                <label><input type="radio" name="clock" value="10"><span>10 s</span></label>
-                                <label><input type="radio" name="clock" value="5"><span>5 s</span></label>
-                                <label><input type="radio" name="clock" value="3"><span>3 s</span></label>
-                            </div>
-                        </div>
-                        <div class="option-row">
-                            <span id="l-best">À melhor de</span>
-                            <div class="seg" role="radiogroup" aria-labelledby="l-best">
-                                <label><input type="radio" name="best" value="1"><span>1</span></label>
-                                <label><input type="radio" name="best" value="3"><span>3</span></label>
-                                <label><input type="radio" name="best" value="5"><span>5</span></label>
-                            </div>
-                        </div>
-                        <button type="button" class="daily" id="daily"></button>
-                    </div>
-                </div>
+            <div class="strips">
+                <button type="button" class="strip is-main" id="resume" hidden></button>
+                <button type="button" class="strip" id="daily"></button>
             </div>
-            <button id="btn-play" type="button" class="btn btn--big btn--red home-play">Jogar</button>
+            <h1>Escolhe um modo</h1>
+            <div class="modes" id="modes"></div>
         </main>
 
-        <main class="match" id="v-game" hidden>
-            <h2 class="sr-only">Jogo</h2>
-            <p id="status" class="banner is-red" role="status" aria-live="polite"></p>
+        <main class="view match" id="v-game" hidden>
+            <h1 class="sr-only">Jogo</h1>
+            <div class="say">
+                <p id="status" class="banner is-red" role="status" aria-live="polite"></p>
+                <p class="hint" id="hint" aria-live="polite"></p>
+            </div>
             <section class="card card--x" id="card-x" aria-labelledby="g-name-x">
-                <div class="card-symbol" id="sym-x" aria-hidden="true"></div>
-                <p class="card-score"><b class="num" id="score-x">0</b> <span class="score-label" id="score-label-x">vitórias</span></p>
+                <div class="card-symbol glyph" id="sym-x" aria-hidden="true"></div>
+                <p class="card-score"><b class="num" id="score-x">0</b> <span class="score-label" id="score-label-x"></span></p>
                 <h2 class="card-name" id="g-name-x"></h2>
             </section>
             <div class="board-col">
@@ -112,12 +54,10 @@
                 <div class="board" id="board" role="group" aria-label="Tabuleiro" aria-describedby="board-help"><div class="cells" id="cells"></div></div>
                 <p id="board-help" class="sr-only">Setas para mudar de casa, Enter para jogar.</p>
                 <div class="tray" id="tray" hidden></div>
-                <p class="tally"><span id="tally-mode"></span> · Empates: <b class="num" id="draws">0</b> · <button type="button" class="reset-score" id="reset-score">Repor placar</button></p>
-                <p class="hint" id="hint"></p>
             </div>
             <section class="card card--o" id="card-o" aria-labelledby="g-name-o">
-                <div class="card-symbol" id="sym-o" aria-hidden="true"></div>
-                <p class="card-score"><b class="num" id="score-o">0</b> <span class="score-label" id="score-label-o">vitórias</span></p>
+                <div class="card-symbol glyph" id="sym-o" aria-hidden="true"></div>
+                <p class="card-score"><b class="num" id="score-o">0</b> <span class="score-label" id="score-label-o"></span></p>
                 <h2 class="card-name" id="g-name-o"></h2>
             </section>
             <div class="actions" id="actions-play">
@@ -126,38 +66,102 @@
                 <button type="button" class="btn" id="btn-restart">Recomeçar</button>
             </div>
             <div class="actions" id="actions-end" hidden>
-                <button type="button" class="btn btn--big btn--red" id="btn-again">Jogar outra vez</button>
-                <button type="button" class="btn btn--big" id="btn-review">Rever jogo</button>
-                <button type="button" class="btn btn--big" id="btn-change">Mudar modo</button>
+                <button type="button" class="btn" id="btn-review">Rever</button>
+                <button type="button" class="btn btn--red" id="btn-again">Jogar outra vez</button>
+                <button type="button" class="btn" id="btn-change">Ajustar</button>
             </div>
             <div class="actions" id="actions-review" hidden>
                 <button type="button" class="btn" id="btn-prev">Anterior</button>
                 <button type="button" class="btn" id="btn-next">Seguinte</button>
-                <button type="button" class="btn btn--red" id="btn-again2">Jogar outra vez</button>
+                <button type="button" class="btn" id="btn-leave">Fechar</button>
             </div>
             <p class="sr-only" id="announce" aria-live="polite"></p>
         </main>
 
-        <main class="view" id="v-perfil" hidden>
-            <div class="profile">
-                <section class="card card--x is-active">
-                    <div class="card-symbol" id="p-sym" aria-hidden="true"></div>
+        <main class="view profile" id="v-perfil" hidden>
+            <h1 class="sr-only">Perfil</h1>
+            <section class="panel wide me">
+                <div class="card card--x is-active">
+                    <div class="card-symbol glyph" id="p-sym" aria-hidden="true"></div>
                     <input id="p-name" class="card-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="O teu nome" aria-label="O teu nome">
-                </section>
-                <section class="panel">
+                </div>
+                <div>
                     <p class="level" id="p-level"></p>
                     <div class="bar"><i class="w" id="p-xp"></i></div>
                     <div class="stats" id="p-stats"></div>
-                    <div class="syms" id="p-syms" role="group" aria-label="A tua peça"></div>
-                </section>
-                <section class="panel wide"><h2 id="p-goals-t"></h2><div class="goals" id="p-goals"></div></section>
-                <div class="two">
-                    <section class="panel"><h2>Por modo</h2><p class="key"><i class="w"></i>vitórias<i class="e"></i>empates<i class="l"></i>derrotas</p><div id="p-modes"></div></section>
-                    <section class="panel"><h2>Últimos jogos</h2><div id="p-hist"></div><p class="saved" id="saved"></p><button type="button" class="btn" id="btn-wipe">Apagar progresso</button></section>
                 </div>
-            </div>
+            </section>
+            <section class="panel wide"><h2>A tua peça</h2><div class="syms" id="p-syms"></div></section>
+            <section class="panel"><h2>Por modo</h2><p class="key"><i class="w"></i>vitórias<i class="e"></i>empates<i class="l"></i>derrotas</p><div id="p-modes"></div></section>
+            <section class="panel"><h2>Últimos jogos</h2><div id="p-hist"></div></section>
+            <section class="panel wide"><h2 id="p-goals-t"></h2><div class="goals" id="p-goals"></div></section>
+            <div class="saved"><span id="saved"></span><button type="button" class="btn" id="btn-wipe">Apagar progresso</button></div>
         </main>
     </div>
+
+    <dialog class="sheet" id="sheet" aria-labelledby="s-title">
+        <header>
+            <h2 id="s-title"></h2>
+            <button type="button" class="pill pill--icon" id="s-close" aria-label="Fechar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </header>
+        <div class="sheet-body">
+            <div class="demo"><div id="s-demo" aria-hidden="true"></div><p id="s-rule"></p></div>
+            <div class="form" id="s-form">
+                <div class="field"><span id="l-mode">Contra quem</span>
+                    <div class="seg" role="radiogroup" aria-labelledby="l-mode">
+                        <label><input type="radio" name="mode" value="cpu"><span>Computador</span></label>
+                        <label><input type="radio" name="mode" value="pvp"><span>Dois jogadores</span></label>
+                    </div>
+                </div>
+                <div class="field" data-cpu-only><span id="l-difficulty">Dificuldade</span>
+                    <div class="seg" role="radiogroup" aria-labelledby="l-difficulty">
+                        <label><input type="radio" name="difficulty" value="easy"><span>Fácil</span></label>
+                        <label><input type="radio" name="difficulty" value="medium"><span>Médio</span></label>
+                        <label><input type="radio" name="difficulty" value="hard"><span>Difícil</span></label>
+                        <label><input type="radio" name="difficulty" value="master"><span>Mestre</span></label>
+                        <label><input type="radio" name="difficulty" value="auto"><span>Auto</span></label>
+                    </div>
+                </div>
+                <div class="field names" data-pvp-only>
+                    <label>X<input id="name-x" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jogador 1" aria-label="Nome do jogador X"></label>
+                    <label>O<input id="name-o" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jogador 2" aria-label="Nome do jogador O"></label>
+                </div>
+                <details id="s-more">
+                    <summary>Mais opções<span id="s-sum"></span></summary>
+                    <div class="more">
+                        <div class="field" data-cpu-only><span><label for="margin">Margem de erro do computador</label></span>
+                            <div class="range"><input type="range" id="margin" min="0" max="60"><output id="margin-out" for="margin"></output></div>
+                        </div>
+                        <div class="field" data-pvp-only><span id="l-starter">Quem começa</span>
+                            <div class="seg" role="radiogroup" aria-labelledby="l-starter">
+                                <label><input type="radio" name="starter" value="x"><span>X</span></label>
+                                <label><input type="radio" name="starter" value="o"><span>O</span></label>
+                                <label><input type="radio" name="starter" value="random"><span>À sorte</span></label>
+                            </div>
+                        </div>
+                        <div class="field"><span id="l-clock">Tempo por jogada</span>
+                            <div class="seg" role="radiogroup" aria-labelledby="l-clock">
+                                <label><input type="radio" name="clock" value="0"><span>Sem limite</span></label>
+                                <label><input type="radio" name="clock" value="10"><span>10 s</span></label>
+                                <label><input type="radio" name="clock" value="5"><span>5 s</span></label>
+                                <label><input type="radio" name="clock" value="3"><span>3 s</span></label>
+                            </div>
+                        </div>
+                        <div class="field"><span id="l-best">Jogos</span>
+                            <div class="seg" role="radiogroup" aria-labelledby="l-best">
+                                <label><input type="radio" name="best" value="1"><span>Soltos</span></label>
+                                <label><input type="radio" name="best" value="3"><span>Melhor de 3</span></label>
+                                <label><input type="radio" name="best" value="5"><span>Melhor de 5</span></label>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <div class="form" id="s-facts" hidden><p class="facts" id="s-facts-t"></p><button type="button" class="btn" id="reset-score">Repor placar</button></div>
+        </div>
+        <footer><button type="button" class="btn btn--big btn--red" id="s-go">Jogar</button></footer>
+    </dialog>
+
     <div class="toasts" id="toasts" role="status"></div>
     <script src="js/engine.js"></script>
     <script src="js/store.js"></script>

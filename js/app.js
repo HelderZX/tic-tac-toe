@@ -1,4 +1,4 @@
-/* Início, jogo e perfil. As regras e a IA estão em engine.js; nomes, placar e som em store.js. */
+/* Modos, folha de preparação, jogo e perfil. As regras e a IA estão em engine.js; nomes, placar e som em store.js. */
 (function () {
 'use strict';
 
@@ -9,16 +9,16 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const ic = (b) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+// Nome, frase do cartão, regra, jogo de exemplo e a jogada em que o cartão o mostra.
 const VARIANTS = {
-    classico: ['Clássico', 'Três em linha. Se ninguém falhar, dá empate.', ic('<path d="M18 7V41M30 7V41M7 18H41M7 30H41"/>')],
-    infinito: ['Infinito', 'Só ficam três peças tuas no tabuleiro: ao pores a quarta, a mais antiga sai. Joga-se até alguém ganhar.', ic('<path d="M24 24C18 14 6 14 6 24S18 34 24 24S42 14 42 24S30 34 24 24Z"/>')],
-    matrioscas: ['Matrioscas', 'Peças de três tamanhos. As maiores tapam as menores, e podes mudar as tuas de sítio.', ic('<circle cx="24" cy="24" r="19"/><circle cx="24" cy="29" r="12"/><circle cx="24" cy="34" r="4"/>')],
-    ultimate: ['Nove em um', 'A casa onde jogas decide o tabuleiro onde o outro joga a seguir. Ganha três tabuleiros em linha.', ic('<path d="M17 5V43M31 5V43M5 17H43M5 31H43"/><path d="M21 21L27 27M27 21L21 27" stroke-width="2.500"/>')],
-    gravidade: ['Gravidade', 'As peças caem até ao fundo da coluna. São precisas quatro em linha.', ic('<path d="M24 5V24M16 17L24 25L32 17M7 40H41"/>')],
-    cinco: ['Cinco em linha', 'Tabuleiro de 9 por 9. São precisas cinco seguidas.', ic('<path d="M7 7h.1M15.500 15.500h.1M24 24h.1M32.500 32.500h.1M41 41h.1" stroke-width="8"/>')],
-    invertido: ['Ao contrário', 'Quem fizer três em linha perde.', ic('<path d="M8 15H34A8 8 0 0 1 34 34H12M19 26L11 34L19 42"/>')],
-    selvagem: ['Selvagem', 'Em cada jogada escolhes X ou O. Ganha quem fechar três iguais.', ic('<path d="M7 9L23 25M23 9L7 25"/><circle cx="33" cy="33" r="9"/>')],
+    classico: ['Clássico', 'Três em linha', 'Faz três em linha antes do outro. Se ninguém falhar, dá empate.', [4, 0, 2, 1, 6], 5],
+    infinito: ['Infinito', 'Só tens três peças', 'Só ficam três peças tuas no tabuleiro. Ao pores a quarta, a mais antiga desaparece. Joga-se até alguém ganhar.', [2, 0, 8, 7, 1, 4, 6, 5, 3, 2, 0], 6],
+    matrioscas: ['Matrioscas', 'As grandes tapam as pequenas', 'Uma peça maior pode tapar uma menor, mesmo do outro. Também podes mudar as tuas de sítio, mas cuidado com o que destapas.', [22, 24, 3, 21, 9, 81, 15, 2, 20], 5],
+    ultimate: ['Nove em um', 'Nove tabuleiros num só', 'A casa onde jogas manda o outro para o tabuleiro na mesma posição. Ganha três tabuleiros em linha.', [40, 42, 54, 8, 74, 18, 6, 56, 20, 21, 35, 79, 68, 46, 16, 64, 17, 78, 62, 80, 58, 39], 22],
+    gravidade: ['Gravidade', 'As peças caem', 'Escolhes a coluna e a peça cai até ao fundo. São precisas quatro em linha.', [3, 3, 2, 4, 3, 4, 1, 2, 0], 9],
+    cinco: ['Cinco em linha', 'Tabuleiro de 9 por 9', 'O tabuleiro é maior e são precisas cinco seguidas.', [40, 30, 31, 22, 14, 21, 32, 23, 20, 57, 24, 56, 16, 48, 8], 15],
+    invertido: ['Ao contrário', 'Três em linha perde', 'Quem fizer três em linha perde. Obriga o outro a fechar a linha.', [0, 3, 7, 5, 6, 1, 2, 4], 8],
+    selvagem: ['Partilhado', 'O X e o O são dos dois', 'Ninguém tem peça própria. Em cada jogada escolhes X ou O, e ganha quem puser a terceira igual em linha, seja X ou O.', [4, 9, 17, 11, 10], 5],
 };
 const VKEYS = Object.keys(VARIANTS);
 const LEVELS = {
@@ -116,9 +116,11 @@ const paintSaved = () => { $('saved').textContent = ready ? 'O perfil fica guard
 
 /* ---------- Desafio do dia ---------- */
 
+// Fora os modos em que a regra muda quem ganha: sem os conhecer, o resultado parece um erro.
+const DAILY = VKEYS.filter((k) => k !== 'selvagem' && k !== 'invertido');
 function daily() {
     let h = 7; for (const c of day()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return { date: day(), variant: VKEYS[h % 8], difficulty: ['medium', 'hard', 'hard'][(h >>> 4) % 3], clock: (h >>> 7) % 3 ? 0 : 10 };
+    return { date: day(), variant: DAILY[h % DAILY.length], difficulty: ['medium', 'hard', 'hard'][(h >>> 4) % 3], clock: (h >>> 7) % 3 ? 0 : 10 };
 }
 
 /* ---------- Partida ---------- */
@@ -230,10 +232,21 @@ function finish() {
     }
     xp = Math.max(1, Math.round(xp)); prof.xp += xp;
     prof.hist = [{ d: Date.now(), m: G.s.m, l: cpu() ? G.difficulty : '', r: i }, ...prof.hist].slice(0, 10);
-    G.end = `${note}+${xp} XP`;
+    G.end = `${reason()}. ${note}+${xp} XP`;
     checkGoals(); saveProfile();
     if (levelOf(prof.xp) > before) toast(`Chegaste ao nível ${levelOf(prof.xp)}`);
     paintDaily();
+}
+// Diz sempre o que aconteceu: quem fechou que linha, e porque é que isso ganha ou perde.
+function reason() {
+    const s = G.s, w = s.w, m = s.m, mover = whoPlayed(G.moves.length - 1);
+    if (w === 3) return m === 'matrioscas' ? 'Oitenta jogadas sem ninguém fechar' : 'O tabuleiro encheu';
+    const you = (p) => cpu() && p === 1, who = (p) => (cpu() ? 'O computador' : TTT.theName(nameOf(p)));
+    if (m === 'selvagem') { const x = s.b[s.l[0]] === 1 ? 'X' : 'O'; return you(mover) ? `Puseste o terceiro ${x} em linha` : `${who(mover)} pôs o terceiro ${x} em linha`; }
+    if (m === 'invertido') return you(mover) ? 'Fizeste três em linha, e aqui isso perde' : `${who(mover)} fez três em linha, e aqui isso perde`;
+    if (m === 'matrioscas' && w !== mover) return you(mover) ? 'Ao mudares a peça destapaste a linha do computador' : `${who(mover)} destapou uma linha ao mudar a peça`;
+    const what = { ultimate: 'três tabuleiros', gravidade: 'quatro', cinco: 'cinco' }[m] || 'três';
+    return (you(w) ? 'Fizeste ' : who(w) + ' fez ') + what + ' em linha';
 }
 const canUndo = () => !G.s.w && G.moves.some((_, i) => !cpu() || whoPlayed(i) === 1);
 function undo() {
@@ -255,8 +268,8 @@ async function tip() {
     render();
 }
 setInterval(() => {
-    const on = !!G && clock.max > 0 && !G.s.w && !G.review; $('clock').hidden = !on; if (!on) return;
-    if (G.moves.length && myTurn() && !document.hidden && !$('v-game').hidden) clock.left -= 100;
+    const on = !!G && clock.max > 0; $('clock').hidden = !on; if (!on) return;
+    if (G.moves.length && myTurn() && !document.hidden && !$('v-game').hidden && !$('sheet').open) clock.left -= 100;
     const f = Math.max(0, clock.left / clock.max);
     $('clock').firstElementChild.style.transform = `scaleX(${f})`; $('clock').classList.toggle('is-low', f < .35);
     if (clock.left <= 0 && myTurn()) { const m = moves(G.s); toast('Acabou o tempo: jogada ao calhas'); doMove(m[Math.random() * m.length | 0]); }
@@ -310,13 +323,15 @@ function hintText(s, mine) {
         const q = G.review.seen[G.review.i];
         return (G.slips.includes(G.review.i - 1) ? 'Aqui contou a margem de erro. ' : '') + (q?.q > 1 ? 'A melhor casa está contornada a vermelho.' : '');
     }
-    if (s.w) {
-        const n = 3 - G.first;
-        return G.end + (cpu() ? (n === 1 ? '. Na próxima começas tu' : '. Na próxima começa o computador') : '. Na próxima começa ' + TTT.theName(nameOf(n)).replace(/^./, (c) => c.toLowerCase()));
-    }
-    if (s.m === 'matrioscas' && mine) return G.sel === null ? 'Escolhe uma peça em baixo, ou uma tua do tabuleiro.' : 'Agora escolhe a casa.';
-    if (s.m === 'ultimate' && mine) return s.x < 0 ? 'Podes jogar em qualquer tabuleiro.' : 'Joga no tabuleiro contornado.';
-    return '';
+    if (s.w) return G.end;
+    if (!mine) return '';
+    const n = G.best > 1 && !G.moves.length ? `Série: ${G.series.join(' a ')}, à melhor de ${G.best}. ` : '';
+    if (s.m === 'matrioscas') return G.sel === null ? 'Escolhe o tamanho em baixo, ou toca numa peça tua.' : 'Agora escolhe a casa.';
+    if (s.m === 'ultimate') return s.x < 0 ? 'Podes jogar em qualquer tabuleiro.' : 'Joga no tabuleiro contornado.';
+    if (s.m === 'selvagem') return 'As peças são dos dois: escolhe X ou O.';
+    if (s.m === 'invertido') return 'Não faças três em linha.';
+    if (s.m === 'infinito' && s.q[s.t - 1].length === 3) return 'A peça a tracejado sai quando jogares.';
+    return n;
 }
 function setNumber(node, v) {
     if (node.textContent === String(v)) return;
@@ -331,18 +346,16 @@ function render() {
     const banner = v ? `Jogada ${v.i} de ${G.moves.length}: ${q ? VERDICT[q.q] : 'a ver'}` : statusText();
     if ($('status').textContent !== banner) $('status').textContent = banner;
     $('status').classList.toggle('is-red', v ? q?.q > 1 : s.w ? s.w < 3 : !cpu() || s.t === 1);
-    const active = v ? whoPlayed(v.i - 1) : s.w || s.t, sc = TTT.getScore(scoreKey());
+    const active = v ? whoPlayed(v.i - 1) : s.w || s.t, sc = TTT.getScore(scoreKey()), both = m === 'selvagem';
     [1, 2].forEach((p) => {
-        const k = side(p), card = $('card-' + k), g = glyph(symOf(p));
+        const k = side(p), card = $('card-' + k), g = both ? '<span>X</span><span>O</span>' : glyph(symOf(p));
         card.classList.toggle('is-active', active === p);
-        if (card.dataset.g !== g) { card.dataset.g = g; $('sym-' + k).innerHTML = g; }
+        if (card.dataset.g !== g) { card.dataset.g = g; $('sym-' + k).innerHTML = g; $('sym-' + k).classList.toggle('is-both', both); }
         $('g-name-' + k).textContent = nameOf(p); setNumber($('score-' + k), sc[k]);
         $('score-label-' + k).textContent = (sc[k] === 1 ? 'vitória' : 'vitórias') + (p === 2 && cpu() ? ' · ' + TTT.DIFFICULTY_LABEL[G.difficulty] : '');
     });
-    setNumber($('draws'), sc.draws);
-    $('tally-mode').textContent = VARIANTS[m][0] + (G.best > 1 ? `, série ${G.series.join(' a ')} (à melhor de ${G.best})` : '');
     // Casas
-    $('board').className = 'board' + (mine ? ' is-playable' : '') + (line.length ? ' has-win' : '') + (s.w === 3 ? ' is-dim' : '') + ($('board').classList.contains('is-fresh') ? ' is-fresh' : '');
+    $('board').className = 'board' + (mine ? ' is-playable' : '') + (line.length ? ' has-win' : '') + (line.length && m === 'invertido' ? ' is-fault' : '') + (s.w === 3 ? ' is-dim' : '') + ($('board').classList.contains('is-fresh') ? ' is-fresh' : '');
     cells.forEach((el, c) => {
         let p, z = -1, under = false;
         if (m === 'matrioscas') { z = size3(s.b, c); p = top3(s.b, c); under = z > 0 && !!(s.b[c * 3] || (z > 1 && s.b[c * 3 + 1])); } else p = s.b[c];
@@ -365,20 +378,21 @@ function render() {
         if (b.className !== k || (o && !b.innerHTML)) { b.className = k; b.innerHTML = o === 3 ? 'Empate' : o ? glyph(symOf(o)) : ''; }
     });
     renderTray(s, mine);
+    $('v-game').classList.toggle('has-tray', !$('tray').hidden); $('v-game').classList.toggle('has-clock', G.clock > 0);
     const hint = hintText(s, mine); if ($('hint').textContent !== hint) { $('hint').textContent = hint; $('hint').classList.toggle('is-shown', !!hint); }
     // Botões
-    $('actions-play').hidden = !!G.s.w; $('actions-end').hidden = !G.s.w || !!v; $('actions-review').hidden = !v;
+    $('actions-play').hidden = !!G.s.w || !!v; $('actions-end').hidden = !G.s.w || !!v; $('actions-review').hidden = !v;
     $('btn-undo').disabled = !canUndo(); $('btn-tip').disabled = !mine; $('btn-restart').disabled = !G.moves.length;
     $('btn-again').textContent = seriesOver() ? 'Nova série' : cpu() && G.s.w === 2 ? 'Tentar outra vez' : 'Jogar outra vez';
     if (v) { $('btn-prev').disabled = v.i < 2; $('btn-next').disabled = v.i >= G.moves.length; }
 }
+// Só as peças de quem joga; contra o computador, sempre as tuas.
 function renderTray(s, mine) {
-    const t = $('tray'), m = s.m; t.hidden = m !== 'matrioscas' && m !== 'selvagem'; if (t.hidden) return;
-    t.classList.toggle('is-single', m === 'selvagem');
+    const t = $('tray'), m = s.m; t.hidden = (m !== 'matrioscas' && m !== 'selvagem') || !!G.s.w; if (t.hidden) return;
+    const p = cpu() ? 1 : s.t, off = mine ? '' : 'disabled';
     const h = m === 'selvagem'
-        ? '<div>' + [1, 2].map((i) => `<button type="button" class="z1" data-w="${i}" aria-pressed="${G.wild === i}" aria-label="Pôr ${side(i).toUpperCase()}">${side(i).toUpperCase()}</button>`).join('') + '</div>'
-        : [1, 2].map((p) => '<div>' + [2, 1, 0].map((z) => { const n = s.r[p - 1][z], b = `${glyph(symOf(p))}<small>${n}</small>`;
-            return mine && s.t === p ? `<button type="button" class="z${z} sym-in" data-z="${z}" aria-pressed="${G.sel === z}" ${n ? '' : 'disabled'} aria-label="${['Pequena', 'Média', 'Grande'][z]}, restam ${n}">${b}</button>` : `<span class="z${z}${n ? '' : ' is-out'}">${b}</span>`; }).join('') + '</div>').join('');
+        ? 'Vais pôr<div>' + [1, 2].map((i) => `<button type="button" class="z1" data-w="${i}" aria-pressed="${G.wild === i}" ${off}>${side(i).toUpperCase()}</button>`).join('') + '</div>'
+        : '<div>' + [0, 1, 2].map((z) => { const n = s.r[p - 1][z]; return `<button type="button" class="z${z}" data-z="${z}" aria-pressed="${G.sel === z}" ${n && mine ? '' : 'disabled'} aria-label="${['Pequena', 'Média', 'Grande'][z]}, restam ${n}">${glyph(symOf(p))}<small>${n}</small></button>`; }).join('') + '</div>';
     if (t.dataset.h !== h) { t.dataset.h = h; t.innerHTML = h; }
 }
 function tap(c) {
@@ -404,71 +418,124 @@ $('tray').addEventListener('click', (e) => {
 });
 // Teclas 1 a 9: jogar na casa com esse número, nos tabuleiros de nove casas.
 document.addEventListener('keydown', (e) => {
-    if ($('v-game').hidden || !G || cells.length !== 9 || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input')) return;
+    if ($('v-game').hidden || $('sheet').open || !G || cells.length !== 9 || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input')) return;
     const n = Number(e.key); if (n >= 1 && n <= 9) { e.preventDefault(); tap(n - 1); cells[n - 1].focus(); }
 });
 $('btn-undo').onclick = undo; $('btn-tip').onclick = tip;
 $('btn-restart').onclick = () => again({ first: G.first, series: G.series, daily: G.daily });
-$('btn-again').onclick = $('btn-again2').onclick = () => again();
+$('btn-again').onclick = () => again();
+$('btn-leave').onclick = () => { G.review = null; placed = -1; render(); };
 $('btn-review').onclick = () => review(1); $('btn-prev').onclick = () => review(G.review.i - 1); $('btn-next').onclick = () => review(G.review.i + 1);
-$('btn-change').onclick = () => go('inicio', 'back');
+$('btn-change').onclick = () => openSheet('setup', G.s.m);
 let confirmTimer = null;
 function endConfirm() { clearTimeout(confirmTimer); $('reset-score').classList.remove('is-confirming'); $('reset-score').textContent = 'Repor placar'; }
 $('reset-score').onclick = () => {
     if (!$('reset-score').classList.contains('is-confirming')) { $('reset-score').classList.add('is-confirming'); $('reset-score').textContent = 'Confirmar'; confirmTimer = setTimeout(endConfirm, 4000); return; }
-    endConfirm(); TTT.resetScore(scoreKey()); render();
+    endConfirm(); TTT.resetScore(scoreKey()); render(); paintFacts();
 };
+
+/* ---------- Tabuleiros em miniatura ---------- */
+
+function mini(s) {
+    const { R, C } = MODES[s.m], u = 10, nine = s.m === 'ultimate', gap = nine ? 2 : 0, W = C * u + gap * 2, H = R * u, dy = (W - H - gap * 2) / 2;
+    const at = (c) => { const [r, k] = nine ? [(c / 27 | 0) * 3 + (c % 9 / 3 | 0), (c / 9 | 0) % 3 * 3 + c % 3] : [c / C | 0, c % C]; return [k * u + (nine ? (k / 3 | 0) * gap : 0), r * u + (nine ? (r / 3 | 0) * gap : 0) + dy, r, k]; };
+    const mark = (p, x, y, z) => p === 1 ? `<path d="M${x - z} ${y - z}L${x + z} ${y + z}M${x + z} ${y - z}L${x - z} ${y + z}"/>` : `<circle cx="${x}" cy="${y}" r="${z * 1.08}"/>`;
+    let bg = '', fg = '';
+    const line = nine ? [] : s.l || [], bad = s.m === 'invertido';
+    for (let c = 0; c < R * C; c++) {
+        const [x, y, r, k] = at(c), won = line.includes(c), z = s.m === 'matrioscas' ? size3(s.b, c) : -1, p = z >= 0 ? top3(s.b, c) : s.m === 'matrioscas' ? 0 : s.b[c];
+        bg += `<rect x="${x}" y="${y}" width="${u}" height="${u}" fill="${won && !bad ? '#BB4D50' : (r + k) % 2 ? '#2F3546' : '#454d61'}"/>`;
+        if (!p) continue;
+        const dying = s.m === 'infinito' && !s.w && s.q[p - 1].length === 3 && s.q[p - 1][0] === c && p === s.t;
+        fg += `<g stroke="${bad && won ? '#ff7a7a' : p === 2 && C > 3 ? '#ffb0b0' : '#fff'}" stroke-width="${z >= 0 ? [1, 1.5, 2][z] : 1.7}" ${dying ? 'opacity=".35"' : ''}>${mark(p, x + 5, y + 5, z >= 0 ? [1.1, 2, 3.3][z] : 2.3)}</g>`;
+        if (dying) fg += `<circle cx="${x + 5}" cy="${y + 5}" r="4.3" stroke="#E54B4B" stroke-width=".7" stroke-dasharray="1.6 1.4"/>`;
+    }
+    if (nine) s.g.forEach((o, g) => { const x = (g % 3) * 32, y = (g / 3 | 0) * 32 + dy;
+        if (o) fg += `<rect x="${x}" y="${y}" width="30" height="30" fill="#2F3546" opacity=".9"/>` + (o < 3 ? `<g stroke="${o === 2 ? '#ffb0b0' : '#fff'}" stroke-width="4">${mark(o, x + 15, y + 15, 8)}</g>` : '');
+        else if (!s.w && (s.x < 0 || s.x === g)) fg += `<rect x="${x}" y="${y}" width="30" height="30" stroke="#E54B4B" stroke-width="1.6"/>`; });
+    return `<svg class="mini" viewBox="-1 -1 ${W + 2} ${W + 2}" fill="none" stroke-linecap="round">${bg}${fg}</svg>`;
+}
+const frames = Object.fromEntries(VKEYS.map((k) => { let s = fresh(k, 1); return [k, [s, ...VARIANTS[k][3].map((m) => (s = play(s, m)))]]; }));
 
 /* ---------- Início ---------- */
 
-const radio = (name, v) => { const i = document.querySelector(`input[name="${name}"][value="${v}"]`); if (i) i.checked = true; };
-$('modes').innerHTML = VKEYS.map((k) => `<label><input type="radio" name="variant" value="${k}"><span>${VARIANTS[k][2]}${VARIANTS[k][0]}</span></label>`).join('');
+$('modes').innerHTML = VKEYS.map((k) => `<button type="button" class="mode" data-m="${k}">${mini(frames[k][VARIANTS[k][4]])}<b>${VARIANTS[k][0]}</b>${VARIANTS[k][1]}</button>`).join('');
+$('modes').onclick = (e) => { const b = e.target.closest('.mode'); if (b) openSheet('setup', b.dataset.m); };
 function paintHome() {
-    const c = settings.mode === 'cpu', lv = levelCfg(settings.difficulty, settings.margin);
-    all('[data-pvp-only]').forEach((e) => { e.hidden = c; }); all('[data-cpu-only]').forEach((e) => { e.hidden = !c; });
-    ['mode', 'starter', 'difficulty', 'variant', 'clock', 'best'].forEach((k) => radio(k, settings[k]));
-    const nx = $('name-x'), val = c ? settings.names.solo : settings.names.x;
-    if (nx.value !== val) nx.value = val; if ($('name-o').value !== settings.names.o) $('name-o').value = settings.names.o;
-    nx.placeholder = c ? 'O teu nome' : 'Jogador 1'; nx.setAttribute('aria-label', c ? 'O teu nome' : 'Nome do jogador X');
-    $('home-sym-x').innerHTML = glyph(c ? prof.sym : 'x'); $('home-sym-cpu').innerHTML = prof.sym === 'o' ? 'X' : 'O';
-    $('starter-x').textContent = TTT.playerName(settings, 'pvp', 'x'); $('starter-o').textContent = TTT.playerName(settings, 'pvp', 'o');
-    $('margin').value = lv.err; $('margin-out').textContent = lv.err + '%';
-    $('rule').textContent = VARIANTS[settings.variant][1];
+    const live = G && !G.s.w && G.moves.length > 0;
+    $('resume').hidden = !live;
+    if (live) $('resume').innerHTML = `<span><b>Continuar ${VARIANTS[G.s.m][0]}</b>${cpu() ? 'Contra o computador, ' + TTT.DIFFICULTY_LABEL[G.difficulty] : esc(nameOf(1)) + ' contra ' + esc(nameOf(2))}</span><i>Voltar</i>`;
+    $('me-sym').innerHTML = glyph(prof.sym); $('me-level').textContent = 'Nível ' + levelOf(prof.xp);
     paintDaily();
 }
 function paintDaily() {
     const d = daily(), won = prof.daily.last === day();
-    $('daily').innerHTML = `<span><b>${won ? 'Desafio de hoje vencido' : 'Desafio de hoje'}</b>${won ? `Dias seguidos: ${prof.daily.streak}` : `${VARIANTS[d.variant][0]}, ${TTT.DIFFICULTY_LABEL[d.difficulty]}${d.clock ? `, ${d.clock} s por jogada` : ''}. XP a dobrar`}</span>${won ? '' : '<i>Aceitar</i>'}`;
+    $('daily').innerHTML = `<span><b>${won ? 'Desafio de hoje vencido' : 'Desafio de hoje'}</b>${won ? `Dias seguidos: ${prof.daily.streak}` : `${VARIANTS[d.variant][0]}, ${TTT.DIFFICULTY_LABEL[d.difficulty]}. XP a dobrar`}</span>${won ? '' : '<i>Ver</i>'}`;
     $('daily').disabled = won;
 }
-function setMode(m, animate) {
-    if (m === settings.mode) return;
-    settings.mode = m; saveSettings(); paintHome(); if (!animate) return;
-    const b = $('duel'), cls = m === 'cpu' ? 'slide-from-right' : 'slide-from-left';
-    b.classList.remove('slide-from-right', 'slide-from-left'); void b.offsetWidth; b.classList.add(cls);
+$('resume').onclick = () => go('jogo', 'forward');
+$('daily').onclick = () => openSheet('daily', daily().variant);
+
+/* ---------- Folha: preparar o jogo, desafio, ou regras a meio ---------- */
+
+let sheet = { kind: 'setup', variant: 'classico' }, demoTimer = null;
+const radio = (name, v) => { const i = document.querySelector(`input[name="${name}"][value="${v}"]`); if (i) i.checked = true; };
+function openSheet(kind, variant) {
+    sheet = { kind, variant };
+    const d = daily(), setup = kind === 'setup';
+    $('s-title').textContent = kind === 'daily' ? 'Desafio: ' + VARIANTS[variant][0] : VARIANTS[variant][0];
+    $('s-rule').textContent = VARIANTS[variant][2];
+    $('s-form').hidden = !setup; $('s-facts').hidden = setup; $('reset-score').hidden = kind !== 'info';
+    if (kind === 'daily') $('s-facts-t').innerHTML = `Computador no <b>${TTT.DIFFICULTY_LABEL[d.difficulty]}</b><br>${d.clock ? `<b>${d.clock} segundos</b> por jogada` : 'Sem limite de tempo'}<br>Podes repetir até ganhares`;
+    if (kind === 'info') paintFacts();
+    $('s-go').textContent = kind === 'info' ? 'Voltar ao jogo' : 'Jogar';
+    $('s-more').open = false; paintForm(); demo();
+    if (!$('sheet').open) $('sheet').showModal();
+    $('sheet').scrollTop = 0; $('s-go').focus({ preventScroll: true });
 }
-$('v-home').addEventListener('change', (e) => {
+function demo() {
+    clearInterval(demoTimer);
+    const f = frames[sheet.variant]; let i = 0;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw = () => { $('s-demo').innerHTML = mini(f[Math.min(i, f.length - 1)]); };
+    if (still) { i = VARIANTS[sheet.variant][4]; draw(); return; }
+    draw(); demoTimer = setInterval(() => { i = i > f.length + 1 ? 0 : i + 1; draw(); }, 750);
+}
+function paintFacts() {
+    const s = TTT.getScore(scoreKey());
+    $('s-facts-t').innerHTML = `${esc(nameOf(1))}: <b>${s.x}</b><br>${esc(nameOf(2))}: <b>${s.o}</b><br>Empates: <b>${s.draws}</b>`;
+}
+function paintForm() {
+    const c = settings.mode === 'cpu', lv = levelCfg(settings.difficulty, settings.margin);
+    all('[data-pvp-only]').forEach((e) => { e.hidden = c; }); all('[data-cpu-only]').forEach((e) => { e.hidden = !c; });
+    ['mode', 'starter', 'difficulty', 'clock', 'best'].forEach((k) => radio(k, settings[k]));
+    ['x', 'o'].forEach((k) => { if ($('name-' + k).value !== settings.names[k]) $('name-' + k).value = settings.names[k]; });
+    $('margin').value = lv.err; $('margin-out').textContent = lv.err + '%';
+    $('s-sum').textContent = [settings.clock && settings.clock + ' s por jogada', settings.best > 1 && 'melhor de ' + settings.best, c && settings.margin !== null && 'erro ' + lv.err + '%'].filter(Boolean).join(', ');
+}
+$('sheet').addEventListener('change', (e) => {
     const { name, value } = e.target;
-    if (name === 'mode') return setMode(value, true);
-    if (!['starter', 'difficulty', 'variant', 'clock', 'best'].includes(name)) return;
+    if (!['mode', 'starter', 'difficulty', 'clock', 'best'].includes(name)) return;
     settings[name] = name === 'clock' || name === 'best' ? +value : value;
     if (name === 'difficulty') settings.margin = null;
-    saveSettings(); paintHome();
+    saveSettings(); paintForm();
 });
-$('margin').addEventListener('input', (e) => { settings.margin = +e.target.value; $('margin-out').textContent = e.target.value + '%'; saveSettings(); });
-$('name-x').addEventListener('input', (e) => { settings.names[settings.mode === 'cpu' ? 'solo' : 'x'] = e.target.value; saveSettings(); if (settings.mode === 'cpu') saveProfile(); paintHome(); });
-$('name-o').addEventListener('input', (e) => { settings.names.o = e.target.value; saveSettings(); paintHome(); });
-const start = () => { newMatch(fromSettings()); go('jogo', 'forward'); };
-[$('name-x'), $('name-o')].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); }));
-$('btn-play').onclick = start;
-$('daily').onclick = () => { const d = daily(); newMatch({ mode: 'cpu', variant: d.variant, difficulty: d.difficulty, clock: d.clock, best: 1, daily: d.date }); go('jogo', 'forward'); };
-// Passar o dedo para o lado, nos cartões, troca entre dois jogadores e computador.
-let touch = null;
-$('duel').addEventListener('touchstart', (e) => { touch = e.touches.length === 1 && !e.target.closest('input') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-$('duel').addEventListener('touchend', (e) => {
-    if (!touch) return; const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1]; touch = null;
-    if (Math.abs(dx) >= 60 && Math.abs(dx) >= Math.abs(dy) * 1.5) setMode(dx < 0 ? 'cpu' : 'pvp', true);
-}, { passive: true });
+$('margin').addEventListener('input', (e) => { settings.margin = +e.target.value; saveSettings(); paintForm(); });
+['x', 'o'].forEach((k) => {
+    $('name-' + k).addEventListener('input', (e) => { settings.names[k] = e.target.value; saveSettings(); });
+    $('name-' + k).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('s-go').click(); });
+});
+$('s-go').onclick = () => {
+    const { kind, variant } = sheet; $('sheet').close(); if (kind === 'info') return;
+    const d = daily();
+    if (kind === 'daily') newMatch({ mode: 'cpu', variant: d.variant, difficulty: d.difficulty, clock: d.clock, best: 1, daily: d.date });
+    else { settings.variant = variant; saveSettings(); newMatch(fromSettings()); }
+    go('jogo', 'forward');
+};
+$('s-close').onclick = () => $('sheet').close();
+$('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
+$('sheet').addEventListener('close', () => { clearInterval(demoTimer); endConfirm(); });
+$('nav-info').onclick = () => openSheet('info', G.s.m);
 
 /* ---------- Ecrã do perfil ---------- */
 
@@ -500,18 +567,22 @@ const VIEWS = { inicio: 'v-home', jogo: 'v-game', perfil: 'v-perfil' };
 let current = '';
 function show(dir) {
     let v = location.hash.slice(1); if (!VIEWS[v] || (v === 'jogo' && !G)) v = 'inicio';
-    if (v === current) return;
-    current = v; for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
-    $('nav-perfil').setAttribute('aria-pressed', String(v === 'perfil')); $('nav-novo').hidden = v === 'inicio'; $('nav-novo').textContent = v === 'jogo' ? 'Novo jogo' : 'Jogar';
-    if (v === 'perfil') paintProfile(); if (v === 'inicio') paintHome();
-    const p = document.querySelector('.page'); p.classList.remove('enter-forward', 'enter-back'); if (dir) { void p.offsetWidth; p.classList.add('enter-' + dir); }
-    scrollTo(0, 0);
+    if (v !== current) {
+        current = v; for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
+        if ($('sheet').open) $('sheet').close();
+        const p = document.querySelector('.page'); p.classList.remove('enter-forward', 'enter-back'); if (dir) { void p.offsetWidth; p.classList.add('enter-' + dir); }
+        scrollTo(0, 0);
+    }
+    const home = v === 'inicio';
+    $('brand').hidden = !home; $('nav-back').hidden = $('where').hidden = home; $('nav-info').hidden = v !== 'jogo'; $('nav-perfil').hidden = !home;
+    $('where').textContent = v === 'jogo' ? VARIANTS[G.s.m][0] : 'Perfil';
+    if (v === 'perfil') paintProfile(); if (home) paintHome();
 }
-function go(v, dir) { location.hash = v; show(dir); }
+function go(v, dir) { if (location.hash !== '#' + v) location.hash = v; show(dir); }
 addEventListener('hashchange', () => show());
-$('nav-perfil').onclick = () => (current === 'perfil' ? go(G && !G.s.w && G.moves.length ? 'jogo' : 'inicio', 'back') : go('perfil', 'forward'));
-$('nav-novo').onclick = () => go(current === 'perfil' && G && !G.s.w && G.moves.length ? 'jogo' : 'inicio', 'back');
-document.querySelector('.brand').onclick = (e) => { e.preventDefault(); go('inicio', 'back'); };
+$('nav-perfil').onclick = () => go('perfil', 'forward');
+$('nav-back').onclick = () => go('inicio', 'back');
+$('brand').onclick = (e) => e.preventDefault();
 
 function boot(d) { resume(d?.match || TTT.read('ttt.match', null)); paintHome(); show(); connect(); }
 window.claude?.hot?.snapshot(() => ({ match: snapshot() }));
