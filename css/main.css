@@ -480,12 +480,6 @@ input {
     gap: 8px;
 }
 
-.option-note {
-    font-size: 13px;
-    color: var(--text-soft);
-    text-align: center;
-}
-
 /* ---------- Jogo ---------- */
 
 .match {
