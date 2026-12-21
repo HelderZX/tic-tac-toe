@@ -173,7 +173,7 @@ function resume(d) {
 /* A IA corre num Web Worker; se não houver, corre na página. */
 let worker = null, askId = 0; const waiting = new Map();
 try {
-    worker = new Worker('js/engine.js');
+    worker = new Worker('js/engine.js?v=0ef7844');
     worker.onmessage = (e) => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); w?.ok(e.data.r); };
     worker.onerror = () => { worker = null; for (const w of waiting.values()) w.ok(RUN[w.k](w.a)); waiting.clear(); };
 } catch (e) { worker = null; }
