@@ -1,30 +1,44 @@
-## 🔹 About
+# TIC-TAC-TOE
 
-A simple Tic Tac Toe game built to practice JavaScript, programming logic, and Local Storage.
+A tic-tac-toe game built with plain HTML, CSS and JavaScript. The interface is in Portuguese (pt-PT).
 
-## ✨ Features
+## Features
 
-- Player vs Player mode
-- Keeps game state in Local Storage
-- Detects wins and draws
-- Reset functionality
+- Two players on the same device, or one player against the computer
+- Three computer levels: Easy plays at random, Medium blocks your lines, Hard uses minimax and never loses
+- Editable player names, saved in Local Storage
+- Choose who starts (either player or at random); after each game the other player starts
+- Win and draw counts on each player card, saved in Local Storage per pair of names and per computer level, with a button to reset them
+- Winning line highlighted on the board
+- Undo the last move (against the computer it undoes your move and its reply) and restart the current game
+- The game in progress survives a page reload
+- Optional sound effects, generated with the Web Audio API
+- Keyboard play: Tab or the arrow keys to move between squares, Enter or Space to play, keys 1 to 9 to play directly on a square
+- Screen reader support: whose turn it is and the result are announced, and each square has a label
+- Layouts for desktop and phone widths, touch feedback, and a swipe on the start screen to switch between two players and the computer
+- Respects the reduced motion setting
 
-## 📝 How to Play
+## How to run
 
-1. Open `index.html` in your browser.
-2. Click on a cell to make your move.
-3. The game alternates turns automatically.
-4. The winner is displayed when three marks align horizontally, vertically, or diagonally.
-5. Use the reset button to start a new game.
+Open `index.html` in a browser, or serve the folder with any static server:
 
-## 💻 Tech Stack
+```sh
+python3 -m http.server 8000
+```
 
-- HTML, CSS, JavaScript
-- Local Storage for saving game state
+Then open http://localhost:8000.
 
-## 🎯 Learning Goals
+## Project structure
 
-- Practice JavaScript DOM manipulation
-- Implement game logic
-- Work with Local Storage
+- `index.html`, `js/home.js`: start screen (mode, names, who starts, level)
+- `game.html`, `js/game.js`: the board, turns, results and score
+- `js/ai.js`: board rules and the computer's moves
+- `js/store.js`: Local Storage, names, sound and page transitions
+- `css/main.css`: all styles
+- `img/`: logo and icons
+- `loja/`: script and images for the Play Store listing
 
+## Tech stack
+
+- HTML, CSS, JavaScript, no dependencies
+- Local Storage for names, scores, settings and the game in progress
