@@ -855,7 +855,9 @@ input {
 
     /* Jogo */
     .match {
-        --cell: min(104px, calc((100vw - 54px) / 3));
+        /* cabe na largura e na altura do ecrã, sem descer abaixo de 76px por casa */
+        --cell: max(76px, min(104px, calc((100vw - 54px) / 3), calc((100vh - 500px) / 3)));
+        --cell: max(76px, min(104px, calc((100vw - 54px) / 3), calc((100dvh - 500px) / 3)));
         width: 100%;
         max-width: 420px;
         margin: 0 auto;
