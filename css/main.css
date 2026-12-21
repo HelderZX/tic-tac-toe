@@ -686,6 +686,14 @@ details summary span { font-size: 14px; color: var(--text-soft); }
     .sheet footer { padding: 12px 18px 16px; }
     .row { grid-template-columns: 6.4em minmax(0, 1fr) 4.4em; gap: 8px; }
 }
+/* Em ecrãs baixos, os tabuleiros grandes preferem casas maiores para o dedo a caber sem deslizar. */
+@media (max-width: 699px) {
+    .match.is-large { --w: clamp(min(306px, 100vw - 54px), min(100vw - 54px, 100dvh - 356px - var(--extra)), 460px); }
+}
+@media (max-width: 374px) {
+    .match .card { gap: 5px; padding: 0 8px 0 5px; }
+    .match .card-symbol { width: 32px; height: 32px; }
+}
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
