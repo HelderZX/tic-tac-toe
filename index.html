@@ -1,33 +1,78 @@
-
-<html lang="en">
+<!DOCTYPE html>
+<html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tic-Tac-Toe</title>
-    <!-- CSS -->
+    <title>TIC-TAC-TOE</title>
+    <meta name="theme-color" content="#3C4354">
+    <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+    <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
     <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-    <div class="container">
-        <h1 class="logo">TIC-TAC-TOE</h1>
-        <div class="mid-container">
-            <div id="player1" class="player your-time">
-                <div class="player-symbol"><p class="symbol">X</p></div>
-                <div class="name">
-                    <input type="text" id="input-player1" name="player1" class="input-name" placeholder="Jogador 1">
+    <div class="page">
+        <header class="topbar">
+            <a class="brand" href="index.html"><img src="img/logo.svg" alt="">TIC-TAC-TOE</a>
+            <div class="topbar-actions">
+                <button type="button" class="pill pill--sound" data-sound-toggle>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
+                    <span class="pill-text">Som: ligado</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="home">
+            <div class="home-body">
+                <h1 class="title">TIC-TAC-TOE</h1>
+
+                <div class="seg seg--mode" role="radiogroup" aria-label="Modo de jogo">
+                    <label><input type="radio" name="mode" value="pvp"><span>Dois jogadores</span></label>
+                    <label><input type="radio" name="mode" value="cpu"><span><span class="only-desk">Contra o computador</span><span class="only-phone">Contra o PC</span></span></label>
+                </div>
+
+                <div class="versus">
+                    <div class="card card--x is-active">
+                        <div class="card-symbol" aria-hidden="true">X</div>
+                        <input id="name-x" class="card-input" type="text" maxlength="16" autocomplete="off" spellcheck="false">
+                    </div>
+                    <p class="vs" aria-hidden="true">VS</p>
+                    <div class="card card--o is-active" data-pvp-only>
+                        <div class="card-symbol" aria-hidden="true">O</div>
+                        <input id="name-o" class="card-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jogador 2" aria-label="Nome do jogador O">
+                    </div>
+                    <div class="card card--o" data-cpu-only hidden>
+                        <div class="card-symbol" aria-hidden="true">O</div>
+                        <div class="card-name">Computador</div>
+                    </div>
+                </div>
+
+                <div class="option-row" data-pvp-only>
+                    <span id="starter-label">Quem começa</span>
+                    <div class="seg seg--full" role="radiogroup" aria-labelledby="starter-label">
+                        <label><input type="radio" name="starter" value="x"><span id="starter-x">Jogador 1</span></label>
+                        <label><input type="radio" name="starter" value="o"><span id="starter-o">Jogador 2</span></label>
+                        <label><input type="radio" name="starter" value="random"><span>À sorte</span></label>
+                    </div>
+                </div>
+
+                <div class="option-block" data-cpu-only hidden>
+                    <div class="option-row">
+                        <span id="difficulty-label">Dificuldade</span>
+                        <div class="seg seg--full" role="radiogroup" aria-labelledby="difficulty-label" aria-describedby="difficulty-note">
+                            <label><input type="radio" name="difficulty" value="easy"><span>Fácil</span></label>
+                            <label><input type="radio" name="difficulty" value="medium"><span>Médio</span></label>
+                            <label><input type="radio" name="difficulty" value="hard"><span>Difícil</span></label>
+                        </div>
+                    </div>
+                    <span id="difficulty-note" class="option-note">Fácil joga ao calhas · Médio bloqueia-te · Difícil nunca perde</span>
                 </div>
             </div>
-            <div class="vs">
-                <h1>VS</h1>
-            </div>
-            <div id="player2" class="player your-time">
-                <div class="player-symbol"><p class="symbol">O</p></div>
-                <div class="name"><input type="text" id="input-player2" name="player2" class="input-name" placeholder="Jogador 2"></div>
-            </div>
-        </div>
-        <button id="btn-play" type="button" class="play">Jogar</button>
+
+            <button id="btn-play" type="button" class="btn btn--big btn--red home-play">Jogar</button>
+        </main>
     </div>
-    <script src="js/main.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/home.js"></script>
 </body>
 </html>
