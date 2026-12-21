@@ -1,23 +1,25 @@
-/* Estado guardado, nomes, som e transição entre páginas: partilhado pelas duas páginas. */
+/* Estado guardado, nomes, placar e som. */
 (function () {
     'use strict';
 
     const KEYS = {
         settings: 'ttt.settings',
         scores: 'ttt.scores',
-        game: 'ttt.game',
-        nav: 'ttt.nav',
     };
 
     const DEFAULT_SETTINGS = {
         mode: 'pvp',            // 'pvp' | 'cpu'
         names: { x: '', o: '', solo: '' },
         starter: 'random',      // 'x' | 'o' | 'random'
-        difficulty: 'hard',     // 'easy' | 'medium' | 'hard'
+        difficulty: 'medium',   // 'easy' | 'medium' | 'hard' | 'master' | 'auto'
+        variant: 'infinito',    // chave de MODES em engine.js
+        margin: null,           // margem de erro em %, ou null para a do nível
+        clock: 0,               // segundos por jogada, 0 sem relógio
+        best: 1,                // à melhor de 1, 3 ou 5
         sound: true,
     };
 
-    const DIFFICULTY_LABEL = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' };
+    const DIFFICULTY_LABEL = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil', master: 'Mestre', auto: 'Auto' };
 
     function read(key, fallback) {
         try {
@@ -83,9 +85,11 @@
 
     /* ---------- Placar ---------- */
 
-    function scoreKey(settings, mode, difficulty) {
-        if (mode === 'cpu') return 'cpu|' + difficulty;
-        return 'pvp|' + playerName(settings, 'pvp', 'x').toLowerCase() + '|' + playerName(settings, 'pvp', 'o').toLowerCase();
+    // O clássico mantém as chaves antigas, para não perder placares já guardados.
+    function scoreKey(settings, mode, difficulty, variant) {
+        const end = !variant || variant === 'classico' ? '' : '|' + variant;
+        if (mode === 'cpu') return 'cpu|' + difficulty + end;
+        return 'pvp|' + playerName(settings, 'pvp', 'x').toLowerCase() + '|' + playerName(settings, 'pvp', 'o').toLowerCase() + end;
     }
 
     function getScore(key) {
@@ -103,37 +107,6 @@
         const all = read(KEYS.scores, {}) || {};
         delete all[key];
         write(KEYS.scores, all);
-    }
-
-    /* ---------- Partida ---------- */
-
-    function newGame(settings, starter) {
-        return {
-            mode: settings.mode,
-            difficulty: settings.difficulty,
-            board: Array(9).fill(''),
-            history: [],
-            starter: starter,
-            over: false,
-            winner: null,
-            line: null,
-        };
-    }
-
-    function firstStarter(settings) {
-        if (settings.mode === 'cpu') return 'x';
-        if (settings.starter === 'random') return Math.random() < .5 ? 'x' : 'o';
-        return settings.starter;
-    }
-
-    function getGame() {
-        const g = read(KEYS.game, null);
-        if (!g || !Array.isArray(g.board) || g.board.length !== 9 || !Array.isArray(g.history)) return null;
-        return g;
-    }
-
-    function saveGame(game) {
-        write(KEYS.game, game);
     }
 
     /* ---------- Som (sintetizado, sem ficheiros) ---------- */
@@ -189,49 +162,17 @@
             const s = getSettings();
             s.sound = !s.sound;
             saveSettings(s);
+            document.dispatchEvent(new CustomEvent('ttt:sound', { detail: s.sound }));
             paint();
         });
         paint();
     }
 
-    /* ---------- Transição entre páginas ---------- */
-
-    // Quem navega marca a direção; a página que abre entra a deslizar desse lado.
-    function go(url, direction) {
-        try { sessionStorage.setItem(KEYS.nav, direction); } catch (e) { /* segue sem transição */ }
-        window.location.href = url;
-    }
-
-    function enterPage() {
-        let dir = null;
-        try {
-            dir = sessionStorage.getItem(KEYS.nav);
-            sessionStorage.removeItem(KEYS.nav);
-        } catch (e) { /* sem direção */ }
-        if (dir !== 'forward' && dir !== 'back') return;
-        const page = document.querySelector('.page');
-        page.classList.add('enter-' + dir);
-        setTimeout(() => page.classList.remove('enter-' + dir), 400);
-    }
-
-    function bindBackLinks() {
-        document.querySelectorAll('[data-back]').forEach((link) => {
-            link.addEventListener('click', (e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                go(link.getAttribute('href'), 'back');
-            });
-        });
-    }
-
     window.TTT = {
         getSettings, saveSettings, playerName, ofName, theName, article,
         scoreKey, getScore, saveScore, resetScore,
-        newGame, firstStarter, getGame, saveGame,
-        play, go, DIFFICULTY_LABEL,
+        read, write, play, DIFFICULTY_LABEL,
     };
 
     bindSoundToggle();
-    bindBackLinks();
-    enterPage();
 })();
