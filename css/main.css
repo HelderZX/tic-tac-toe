@@ -118,6 +118,8 @@ input {
     width: 36px;
     height: 36px;
     display: block;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px rgba(240, 240, 240, 0.85);
 }
 
 .topbar-actions {
