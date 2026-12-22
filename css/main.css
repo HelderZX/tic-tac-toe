@@ -510,6 +510,10 @@ details summary span { font-size: 14px; color: var(--text-soft); }
     display: grid; justify-content: center; align-content: center; justify-items: center; align-items: center;
     grid-template-columns: 190px auto 190px; grid-template-areas: "say say say" "p1 board p2" "do do do"; column-gap: 48px; row-gap: 14px;
 }
+.match.has-guide { --extra: 24px; }
+.match.has-guide.has-clock { --extra: 38px; }
+.match.has-guide .say { min-height: 100px; }
+.match.has-guide .hint { max-width: 600px; min-height: 2.5em; }
 .match.has-tray { --extra: 66px; }
 .match.has-clock { --extra: 14px; }
 .match.has-tray.has-clock { --extra: 80px; }
@@ -521,7 +525,7 @@ details summary span { font-size: 14px; color: var(--text-soft); }
 .match .card--o { grid-area: p2; }
 .card-symbol.is-both { font-size: 28px; gap: 5px; }
 .board-col { grid-area: board; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.board { padding: 10px; background: var(--slate); border: 1px solid var(--outline); border-radius: var(--radius); box-shadow: 0 0 20px var(--shadow); }
+.board { position: relative; padding: 10px; background: var(--slate); border: 1px solid var(--outline); border-radius: var(--radius); box-shadow: 0 0 20px var(--shadow); }
 .board.is-fresh { animation: fade-in var(--t-mid) var(--ease); }
 .cells { width: var(--w); display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
 .cell {
@@ -561,6 +565,16 @@ details summary span { font-size: 14px; color: var(--text-soft); }
 .sub { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 8px; outline: 1px solid rgba(240, 240, 240, .45); overflow: hidden; }
 .sub.is-open { outline: 3px solid var(--red-light); box-shadow: 0 0 14px var(--red); }
 .sub .cell { font-size: calc(var(--w) / 9 * .64); }
+.sub { transition: opacity var(--t-mid) var(--ease); }
+.sub.is-off { opacity: .5; }
+.sub.is-his { outline: 3px solid #fff; }
+.sub.is-dest { opacity: 1; outline: 3px dashed #fff; }
+.sub.is-dest .cell:not(.is-aim) { background: #59627a; }
+.sub .cell.is-aim, .board.is-playable .sub .cell.is-aim:hover { background: #fff; color: var(--slate-dark); }
+.sub .cell.is-aim::after { content: none !important; }
+.sub.is-nudge { animation: nudge 420ms var(--ease); }
+.flight { position: absolute; z-index: 2; pointer-events: none; border: 3px solid #fff; border-radius: 8px; background: rgba(255, 255, 255, .22); }
+.flight.is-red { border-color: var(--red-light); background: rgba(229, 75, 75, .38); }
 .big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(47, 53, 70, .9); font-size: calc(var(--w) / 4.2); font-weight: bold; line-height: 1; pointer-events: none; }
 .big:empty { display: none; }
 .big.p3 { font-size: 15px; color: var(--text-soft); }
@@ -586,6 +600,7 @@ details summary span { font-size: 14px; color: var(--text-soft); }
 .actions:not([hidden]) { animation: unfold var(--t-mid) var(--ease); }
 
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes nudge { 25% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
 @keyframes fall { from { transform: translateY(calc(var(--d) * -1 * var(--w) / var(--cols))); } to { transform: none; } }
 @keyframes fade-in { from { opacity: .4; } to { opacity: 1; } }
 @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

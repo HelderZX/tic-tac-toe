@@ -10,6 +10,7 @@ A tic-tac-toe game built with plain HTML, CSS and JavaScript. The interface is i
 - Five computer levels: Easy, Medium, Hard, Master and Auto, which adapts to your results. Each has a margin of error that can be changed
 - Player profile with levels, unlockable pieces, achievements, statistics per mode and recent games
 - Daily challenge, optional time per move, and best of 3 or 5
+- In ultimate, pointing at a square shows which board it sends the other player to. On a touch screen, the first tap shows it and the second plays
 - Undo, hints, and a review of the finished game that marks the better moves
 - The game says who closed the line and why that wins or loses
 - Profile, scores, settings and the game in progress are saved in Local Storage

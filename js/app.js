@@ -129,6 +129,8 @@ let G = null;          // partida em curso
 let ticket = 0;        // invalida respostas antigas da IA
 let clock = { max: 0, left: 0 };
 let cells = [], shown = [], placed = -1, hoverCol = -1;
+// Nove em um: casa apontada, aviso de tabuleiro errado, toque ou rato, e a animação em curso
+let aim = -1, nag = false, touch = false, flight = null;
 
 const cpu = () => G.mode === 'cpu';
 const side = (p) => (p === 1 ? 'x' : 'o');
@@ -173,7 +175,7 @@ function resume(d) {
 /* A IA corre num Web Worker; se não houver, corre na página. */
 let worker = null, askId = 0; const waiting = new Map();
 try {
-    worker = new Worker('js/engine.js?v=0ef7844');
+    worker = new Worker('js/engine.js?v=73c0fe5');
     worker.onmessage = (e) => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); w?.ok(e.data.r); };
     worker.onerror = () => { worker = null; for (const w of waiting.values()) w.ok(RUN[w.k](w.a)); waiting.clear(); };
 } catch (e) { worker = null; }
@@ -191,7 +193,8 @@ async function cpuMove() {
     if (G.clock) c.time = Math.min(c.time, G.clock * 300);
     G.thinking = true; render();
     const r = await ask('choose', { s: G.s, c });
-    await wait(Math.max(0, 550 - (Date.now() - at)));
+    // No Nove em um espera-se que se veja para onde a tua jogada o mandou
+    await wait(Math.max(0, (G.s.m === 'ultimate' && G.moves.length ? 1250 : 550) - (Date.now() - at)));
     if (t !== ticket) return;
     G.thinking = false;
     if (r.slip) G.slips.push(G.moves.length);
@@ -200,9 +203,9 @@ async function cpuMove() {
 }
 function doMove(m) {
     const who = G.s.t;
-    G.s = play(G.s, m); G.moves.push(m); G.sel = null; G.tip = null; placed = G.s.p;
+    G.s = play(G.s, m); G.moves.push(m); G.sel = null; G.tip = null; placed = G.s.p; aim = -1; nag = false;
     if (G.s.w) finish(); else TTT.play(side(who));
-    render(); saveMatch(); if (!G.s.w) next();
+    render(); fly(); saveMatch(); if (!G.s.w) next();
 }
 function finish() {
     const w = G.s.w, i = w === 3 ? 1 : w === 1 ? 0 : 2, before = levelOf(prof.xp);
@@ -254,7 +257,7 @@ function undo() {
     ticket++; G.thinking = false;
     G.moves.pop(); if (cpu()) while (whoPlayed(G.moves.length) !== 1) G.moves.pop();
     G.s = stateAt(G.moves.length); G.slips = G.slips.filter((i) => i < G.moves.length);
-    G.helped = true; G.sel = G.tip = null; placed = -1;
+    G.helped = true; G.sel = G.tip = null; placed = aim = -1; nag = false; flight?.remove();
     render(); saveMatch(); next(); $('announce').textContent = 'Jogada desfeita.';
 }
 async function tip() {
@@ -263,6 +266,7 @@ async function tip() {
     const r = await ask('think', { s });
     if (t !== ticket || G.s !== s) return;
     G.thinking = false; G.helped = true; G.tip = r.m;
+    if (s.m === 'ultimate') aim = r.m;
     if (s.m === 'selvagem') G.wild = r.m < 9 ? 1 : 2;
     if (s.m === 'matrioscas') G.sel = r.m < 27 ? r.m / 9 | 0 : 3 + ((r.m - 27) / 9 | 0);
     render();
@@ -280,7 +284,7 @@ setInterval(() => {
 const VERDICT = ['a melhor jogada', 'boa jogada', 'havia melhor', 'deixou fugir a vitória', 'erro que dá a derrota'];
 function review(i) {
     if (!G.review) { G.review = { i: 1, seen: {} }; prof.reviews++; checkGoals(); saveProfile(); }
-    const v = G.review; v.i = Math.max(1, Math.min(G.moves.length, i)); placed = -1; render();
+    const v = G.review; v.i = Math.max(1, Math.min(G.moves.length, i)); placed = aim = -1; render();
     if (!v.seen[v.i]) judgeMove(v, v.i);
 }
 async function judgeMove(v, i) {
@@ -297,11 +301,11 @@ function buildBoard() {
     const m = G.s.m, { R, C } = MODES[m], el = $('cells');
     const btn = (c, r, k, rows, cols) => `<button type="button" class="cell" data-c="${c}" data-k="${(r + k) % 2 ? ' is-dark' : ''}${k < cols - 1 ? ' br' : ''}${r < rows - 1 ? ' bb' : ''}"></button>`;
     el.className = 'cells ' + m; $('v-game').style.setProperty('--cols', m === 'ultimate' ? 3 : C);
-    $('v-game').classList.toggle('is-large', C > 3);
+    $('v-game').classList.toggle('is-large', C > 3); $('v-game').classList.toggle('has-guide', m === 'ultimate');
     el.innerHTML = m === 'ultimate'
         ? Array.from({ length: 9 }, (_, g) => `<div class="sub">${Array.from({ length: 9 }, (_, i) => btn(g * 9 + i, i / 3 | 0, i % 3, 3, 3)).join('')}<div class="big"></div></div>`).join('')
         : Array.from({ length: R * C }, (_, c) => btn(c, c / C | 0, c % C, R, C)).join('');
-    cells = [...el.querySelectorAll('.cell')]; shown = cells.map(() => ''); hoverCol = -1;
+    cells = [...el.querySelectorAll('.cell')]; shown = cells.map(() => ''); hoverCol = aim = -1; nag = false; flight?.remove();
     $('board').classList.remove('is-fresh'); void $('board').offsetWidth; $('board').classList.add('is-fresh');
 }
 const moveFor = (c) => { const m = G.s.m;
@@ -318,16 +322,42 @@ function statusText() {
     if (cpu()) return s.t === 1 ? 'A tua vez' : 'Vez do computador';
     return 'Vez ' + TTT.ofName(nameOf(s.t));
 }
+// Nove em um: diz sempre que foi a casa jogada que escolheu o tabuleiro
+const PLACE = ['de cima à esquerda', 'de cima', 'de cima à direita', 'da esquerda', 'do centro', 'da direita', 'de baixo à esquerda', 'de baixo', 'de baixo à direita'];
+const inText = (p) => (cpu() ? 'o computador' : TTT.theName(nameOf(p)).replace(/^./, (c) => c.toLowerCase()));
+function guideText(s, mine) {
+    const board = 'no tabuleiro ' + PLACE[s.x], i = s.p % 9;
+    if (!mine) return s.t === 1 ? '' : s.x < 0 ? 'O computador joga onde quiser.' : `Mandaste o computador para o tabuleiro ${PLACE[s.x]}.`;
+    if (aim >= 0) {
+        const n = play(s, aim), other = inText(n.t), again = touch ? ' Toca outra vez para jogar.' : '';
+        if (n.w) return again.trim();
+        return (n.x < 0 ? `Esse tabuleiro está fechado: ${other} joga onde quiser.` : `Se jogares aqui, ${other} joga no tabuleiro ${PLACE[n.x]}.`) + again;
+    }
+    if (nag && s.x >= 0) return `Agora só podes jogar ${board}.`;
+    if (!s.n) return `Começas onde quiseres. A casa que escolheres decide o tabuleiro ${cpu() ? 'do computador' : 'do outro'}.`;
+    const last = cpu() ? 'O computador' : TTT.theName(nameOf(3 - s.t)), you = cpu() ? 'Jogas' : TTT.theName(nameOf(s.t)) + ' joga';
+    return s.x < 0 ? `${last} jogou na casa ${PLACE[i]}, mas esse tabuleiro está fechado. ${you} onde quiser${cpu() ? 'es' : ''}.` : `${last} jogou na casa ${PLACE[i]}. ${you} ${board}.`;
+}
+// A casa jogada cresce até ao tabuleiro que ela escolheu
+function fly() {
+    flight?.remove(); flight = null;
+    const s = G.s; if (s.m !== 'ultimate' || s.w || $('v-game').hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = $('board'), o = box.getBoundingClientRect(), f = document.createElement('div');
+    const at = (el) => { const r = el.getBoundingClientRect(); return { left: r.left - o.left - box.clientLeft + 'px', top: r.top - o.top - box.clientTop + 'px', width: r.width + 'px', height: r.height + 'px' }; };
+    const a = at(cells[s.p]), b = at(s.x < 0 ? $('cells') : $('cells').children[s.x]);
+    f.className = 'flight' + (cpu() && s.t === 2 ? '' : ' is-red'); box.append(f); flight = f;
+    f.animate([{ ...a, opacity: 1 }, { ...a, opacity: 1, offset: .2 }, { ...b, opacity: 1, offset: .8 }, { ...b, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.4, 0, .2, 1)' }).onfinish = () => f.remove();
+}
 function hintText(s, mine) {
     if (G.review) {
         const q = G.review.seen[G.review.i];
         return (G.slips.includes(G.review.i - 1) ? 'Aqui contou a margem de erro. ' : '') + (q?.q > 1 ? 'A melhor casa está contornada a vermelho.' : '');
     }
     if (s.w) return G.end;
+    if (s.m === 'ultimate') return guideText(s, mine);
     if (!mine) return '';
     const n = G.best > 1 && !G.moves.length ? `Série: ${G.series.join(' a ')}, à melhor de ${G.best}. ` : '';
     if (s.m === 'matrioscas') return G.sel === null ? 'Escolhe o tamanho em baixo, ou toca numa peça tua.' : 'Agora escolhe a casa.';
-    if (s.m === 'ultimate') return s.x < 0 ? 'Podes jogar em qualquer tabuleiro.' : 'Joga no tabuleiro contornado.';
     if (s.m === 'selvagem') return 'As peças são dos dois: escolhe X ou O.';
     if (s.m === 'invertido') return 'Não faças três em linha.';
     if (s.m === 'infinito' && s.q[s.t - 1].length === 3) return 'A peça a tracejado sai quando jogares.';
@@ -355,16 +385,17 @@ function render() {
         $('score-label-' + k).textContent = (sc[k] === 1 ? 'vitória' : 'vitórias') + (p === 2 && cpu() ? ' · ' + TTT.DIFFICULTY_LABEL[G.difficulty] : '');
     });
     // Casas
+    const ahead = m === 'ultimate' && mine && aim >= 0 ? play(s, aim) : null;
     $('board').className = 'board' + (mine ? ' is-playable' : '') + (line.length ? ' has-win' : '') + (line.length && m === 'invertido' ? ' is-fault' : '') + (s.w === 3 ? ' is-dim' : '') + ($('board').classList.contains('is-fresh') ? ' is-fresh' : '');
     cells.forEach((el, c) => {
         let p, z = -1, under = false;
         if (m === 'matrioscas') { z = size3(s.b, c); p = top3(s.b, c); under = z > 0 && !!(s.b[c * 3] || (z > 1 && s.b[c * 3 + 1])); } else p = s.b[c];
-        const sy = p ? symOf(p) : '', key = p ? sy + p + z : '';
-        if (shown[c] !== key) { shown[c] = key; el.innerHTML = p ? `<span aria-hidden="true">${glyph(sy)}</span>` : ''; el.style.setProperty('--d', (c / 7 | 0) + 1); }
+        const aimed = !!ahead && c === aim, sy = p ? symOf(p) : aimed ? symOf(s.t) : '', key = sy && sy + p + z;
+        if (shown[c] !== key) { shown[c] = key; el.innerHTML = sy ? `<span aria-hidden="true">${glyph(sy)}</span>` : ''; el.style.setProperty('--d', (c / 7 | 0) + 1); }
         const can = legal.has(moveFor(c)) || (mine && m === 'matrioscas' && p === s.t);
         let k = 'cell' + el.dataset.k + (p ? ' is-filled p' + p : mine && can ? ' is-empty' : '');
         if (z >= 0) k += ' z' + z; if (under) k += ' has-under';
-        if (c === placed) k += ' is-placed'; if (line.includes(c)) k += ' is-win'; if (s.p === c) k += ' is-last'; if (c === best) k += ' is-best';
+        if (c === placed) k += ' is-placed'; if (line.includes(c)) k += ' is-win'; if (s.p === c) k += ' is-last'; if (c === best) k += ' is-best'; if (aimed) k += ' is-aim';
         if (m === 'infinito' && p && !s.w && s.q[p - 1].length === 3 && s.q[p - 1][0] === c) k += p === s.t ? ' is-leaving' : ' is-old';
         if (m === 'matrioscas' && G.sel === 3 + c) k += ' is-picked'; if (m === 'gravidade' && mine && c % 7 === hoverCol) k += ' is-col';
         if (el.className !== k) el.className = k;
@@ -374,7 +405,8 @@ function render() {
     });
     if (m === 'ultimate') [...$('cells').children].forEach((el, g) => {
         const o = s.g[g], b = el.lastElementChild, k = o ? 'big p' + o : 'big';
-        el.className = 'sub' + (s.l?.includes(g) ? ' is-win' : !s.w && !o && (s.x < 0 || s.x === g) ? ' is-open' : '');
+        const open = !s.w && !o && (s.x < 0 || s.x === g), dest = ahead && !ahead.w && !ahead.g[g] && (ahead.x < 0 || ahead.x === g);
+        el.className = 'sub' + (s.l?.includes(g) ? ' is-win' : open ? (cpu() && s.t === 2 && !v ? ' is-his' : ' is-open') : !s.w && !o && !v ? ' is-off' : '') + (dest ? ' is-dest' : '');
         if (b.className !== k || (o && !b.innerHTML)) { b.className = k; b.innerHTML = o === 3 ? 'Empate' : o ? glyph(symOf(o)) : ''; }
     });
     renderTray(s, mine);
@@ -398,18 +430,28 @@ function renderTray(s, mine) {
 function tap(c) {
     if (!myTurn()) return;
     const m = moveFor(c);
-    if (moves(G.s).includes(m)) doMove(m);
+    if (moves(G.s).includes(m)) {
+        // Com o dedo não há apontar: o primeiro toque mostra o destino, o segundo joga
+        if (G.s.m === 'ultimate' && touch && aim !== c) { nag = false; aim = c; render(); } else doMove(m);
+    } else if (G.s.m === 'ultimate') {
+        if (G.s.x < 0 || G.s.x === (c / 9 | 0)) return;
+        aim = -1; nag = true; render(); const el = $('cells').children[G.s.x]; void el.offsetWidth; el.classList.add('is-nudge');
+    }
     else if (G.s.m === 'matrioscas' && top3(G.s.b, c) === G.s.t) { G.sel = G.sel === 3 + c ? null : 3 + c; G.tip = null; render(); }
 }
+const point = (c) => { if (G?.s.m !== 'ultimate') return; if (c >= 0 && !(myTurn() && moves(G.s).includes(c))) c = -1; if (c !== aim) { aim = c; render(); } };
+$('cells').addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; });
+$('cells').addEventListener('focusin', (e) => { if (!touch && e.target.matches('.cell:focus-visible')) point(+e.target.dataset.c); });
 $('cells').addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (b) tap(+b.dataset.c); });
 $('cells').addEventListener('keydown', (e) => {
+    touch = false;
     const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], b = e.target.closest('.cell'); if (!d || !b) return;
     e.preventDefault(); const { R, C } = MODES[G.s.m], [r, k] = pos(+b.dataset.c), y = r + d[0], x = k + d[1];
     if (y >= 0 && x >= 0 && y < R && x < C) cells[cellAt(y, x)].focus();
 });
 const column = (k) => { if (G?.s.m === 'gravidade' && k !== hoverCol) { hoverCol = k; render(); } };
-$('cells').addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const b = e.target.closest('.cell'); column(b ? +b.dataset.c % 7 : -1); } });
-$('cells').addEventListener('pointerleave', () => column(-1));
+$('cells').addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const b = e.target.closest('.cell'); column(b ? +b.dataset.c % 7 : -1); touch = false; point(b ? +b.dataset.c : -1); } });
+$('cells').addEventListener('pointerleave', (e) => { column(-1); if (e.pointerType === 'mouse') point(-1); });
 $('tray').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !myTurn()) return;
     const q = b.dataset.w ? `[data-w="${b.dataset.w}"]` : `[data-z="${b.dataset.z}"]`;
