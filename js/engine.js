@@ -33,11 +33,15 @@ function fresh(m, t) {
 const top3 = (b, c) => b[c*3+2] || b[c*3+1] || b[c*3];
 const size3 = (b, c) => b[c*3+2] ? 2 : b[c*3+1] ? 1 : b[c*3] ? 0 : -1;
 
+// O centro está fechado a quem começa: no Partilhado na primeira jogada, no Infinito nas duas primeiras.
+// Sem isto, quem começa ganha sempre se jogar bem; com isto, ninguém consegue forçar a vitória.
+const barred = s => (s.m === 'selvagem' && s.n === 0) || (s.m === 'infinito' && (s.n === 0 || s.n === 2));
+
 function moves(s) {
   if (s.w) return [];
   const o = [], b = s.b;
   if (s.m === 'gravidade') { for (const c of [3,2,4,1,5,0,6]) if (!b[c]) o.push(c); return o; }
-  if (s.m === 'selvagem') { for (const c of [4,0,2,6,8,1,3,5,7]) if (!b[c]) o.push(c, c+9); return o; }
+  if (s.m === 'selvagem') { for (const c of [4,0,2,6,8,1,3,5,7]) if (!b[c] && !(c === 4 && barred(s))) o.push(c, c+9); return o; }
   if (s.m === 'ultimate') {
     for (let g = 0; g < 9; g++) if (!s.g[g] && (s.x < 0 || s.x === g))
       for (let i = 0; i < 9; i++) if (!b[g*9+i]) o.push(g*9+i);
@@ -50,7 +54,7 @@ function moves(s) {
       for (let c = 0; c < 9; c++) if (c !== f && sz[c] < sz[f]) o.push(27+f*9+c);
     return o;
   }
-  if (b.length === 9) { for (const c of [4,0,2,6,8,1,3,5,7]) if (!b[c]) o.push(c); return o; }
+  if (b.length === 9) { for (const c of [4,0,2,6,8,1,3,5,7]) if (!b[c] && !(c === 4 && barred(s))) o.push(c); return o; }
   for (let c = 0; c < b.length; c++) if (!b[c]) o.push(c);
   return o;
 }
@@ -115,6 +119,19 @@ function play(s, mv) {
   }
   return o;
 }
+
+// Jogada a sério, com memória: no Infinito, a mesma posição pela terceira vez é empate.
+// A IA procura com play, que não guarda o histórico.
+function step(s, mv) {
+  const o = play(s, mv);
+  if (s.m === 'infinito') {
+    const k = o.q.join('|') + o.t; o.h = [...(s.h || []), k]; o.seen = o.h.filter(x => x === k).length;
+    if (!o.w && o.seen > 2) o.w = 3;
+  }
+  return o;
+}
+// Matrioscas: jogada que destapa a linha do outro e perde na hora
+const exposes = (s, mv) => s.m === 'matrioscas' && mv > 26 && play(s, mv).w === 3-s.t;
 
 // Avaliação para quem vai jogar
 const WT = {classico:[0,1,6], infinito:[0,1,6], invertido:[0,-1,-6], gravidade:[0,1,6,32], cinco:[0,1,9,70,700]};

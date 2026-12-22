@@ -12,13 +12,13 @@ const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 // Nome, frase do cartão, regra, jogo de exemplo e a jogada em que o cartão o mostra.
 const VARIANTS = {
     classico: ['Clássico', 'Três em linha', 'Faz três em linha antes do outro. Se ninguém falhar, dá empate.', [4, 0, 2, 1, 6], 5],
-    infinito: ['Infinito', 'Só tens três peças', 'Só ficam três peças tuas no tabuleiro. Ao pores a quarta, a mais antiga desaparece. Joga-se até alguém ganhar.', [2, 0, 8, 7, 1, 4, 6, 5, 3, 2, 0], 6],
+    infinito: ['Infinito', 'Só tens três peças', 'Só ficam três peças tuas no tabuleiro. Ao pores a quarta, a mais antiga desaparece. Quem começa só pode usar o centro à terceira jogada, e a mesma posição três vezes dá empate.', [2, 0, 8, 7, 1, 4, 6, 5, 3, 2, 0], 6],
     matrioscas: ['Matrioscas', 'As grandes tapam as pequenas', 'Uma peça maior pode tapar uma menor, mesmo do outro. Também podes mudar as tuas de sítio, mas cuidado com o que destapas.', [22, 24, 3, 21, 9, 81, 15, 2, 20], 5],
     ultimate: ['Nove em um', 'Nove tabuleiros num só', 'A casa onde jogas manda o outro para o tabuleiro na mesma posição. Ganha três tabuleiros em linha.', [40, 42, 54, 8, 74, 18, 6, 56, 20, 21, 35, 79, 68, 46, 16, 64, 17, 78, 62, 80, 58, 39], 22],
     gravidade: ['Gravidade', 'As peças caem', 'Escolhes a coluna e a peça cai até ao fundo. São precisas quatro em linha.', [3, 3, 2, 4, 3, 4, 1, 2, 0], 9],
     cinco: ['Cinco em linha', 'Tabuleiro de 9 por 9', 'O tabuleiro é maior e são precisas cinco seguidas.', [40, 30, 31, 22, 14, 21, 32, 23, 20, 57, 24, 56, 16, 48, 8], 15],
     invertido: ['Ao contrário', 'Três em linha perde', 'Quem fizer três em linha perde. Obriga o outro a fechar a linha.', [0, 3, 7, 5, 6, 1, 2, 4], 8],
-    selvagem: ['Partilhado', 'O X e o O são dos dois', 'Ninguém tem peça própria. Em cada jogada escolhes X ou O, e ganha quem puser a terceira igual em linha, seja X ou O.', [4, 9, 17, 11, 10], 5],
+    selvagem: ['Partilhado', 'O X e o O são dos dois', 'Ninguém tem peça própria. Em cada jogada escolhes X ou O, e ganha quem puser a terceira igual em linha, seja X ou O. A primeira jogada não pode ser no centro.', [0, 17, 13, 2, 1], 5],
 };
 const VKEYS = Object.keys(VARIANTS);
 const LEVELS = {
@@ -129,7 +129,7 @@ let G = null;          // partida em curso
 let ticket = 0;        // invalida respostas antigas da IA
 let clock = { max: 0, left: 0 };
 let cells = [], shown = [], placed = -1, hoverCol = -1;
-// Nove em um: casa apontada, aviso de tabuleiro errado, toque ou rato, e a animação em curso
+// Casa apontada no Nove em um, ou jogada perigosa por confirmar nas Matrioscas; aviso de tabuleiro errado, toque ou rato, e a animação em curso
 let aim = -1, nag = false, touch = false, flight = null;
 
 const cpu = () => G.mode === 'cpu';
@@ -138,7 +138,7 @@ const nameOf = (p) => TTT.playerName(settings, G.mode, side(p));
 const symOf = (p) => (G.s.m === 'selvagem' || !cpu() ? side(p) : p === 1 ? prof.sym : prof.sym === 'o' ? 'x' : 'o');
 const myTurn = () => !G.s.w && !G.review && !G.thinking && (!cpu() || G.s.t === 1);
 const whoPlayed = (i) => (i % 2 ? 3 - G.first : G.first);
-const stateAt = (n) => G.moves.slice(0, n).reduce(play, fresh(G.s.m, G.first));
+const stateAt = (n) => G.moves.slice(0, n).reduce(step, fresh(G.s.m, G.first));
 const scoreKey = () => TTT.scoreKey(settings, G.mode, G.difficulty, G.s.m);
 
 function levelCfg(difficulty, margin) {
@@ -166,7 +166,7 @@ const saveMatch = () => TTT.write('ttt.match', snapshot());
 function resume(d) {
     if (!d || d.v !== 2 || !MODES[d.variant]) return false;
     let s = fresh(d.variant, d.first);
-    for (const m of d.moves) { if (!moves(s).includes(m)) return false; s = play(s, m); }
+    for (const m of d.moves) { if (!moves(s).includes(m)) return false; s = step(s, m); }
     G = { ...clone(d), s, sel: null, wild: 1, tip: null, thinking: false, review: null };
     buildBoard(); render(); if (!s.w) next();
     return true;
@@ -175,7 +175,7 @@ function resume(d) {
 /* A IA corre num Web Worker; se não houver, corre na página. */
 let worker = null, askId = 0; const waiting = new Map();
 try {
-    worker = new Worker('js/engine.js?v=73c0fe5');
+    worker = new Worker('js/engine.js?v=e9accc4');
     worker.onmessage = (e) => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); w?.ok(e.data.r); };
     worker.onerror = () => { worker = null; for (const w of waiting.values()) w.ok(RUN[w.k](w.a)); waiting.clear(); };
 } catch (e) { worker = null; }
@@ -203,7 +203,7 @@ async function cpuMove() {
 }
 function doMove(m) {
     const who = G.s.t;
-    G.s = play(G.s, m); G.moves.push(m); G.sel = null; G.tip = null; placed = G.s.p; aim = -1; nag = false;
+    G.s = step(G.s, m); G.moves.push(m); G.sel = null; G.tip = null; placed = G.s.p; aim = -1; nag = false;
     if (G.s.w) finish(); else TTT.play(side(who));
     render(); fly(); saveMatch(); if (!G.s.w) next();
 }
@@ -243,7 +243,7 @@ function finish() {
 // Diz sempre o que aconteceu: quem fechou que linha, e porque é que isso ganha ou perde.
 function reason() {
     const s = G.s, w = s.w, m = s.m, mover = whoPlayed(G.moves.length - 1);
-    if (w === 3) return m === 'matrioscas' ? 'Oitenta jogadas sem ninguém fechar' : 'O tabuleiro encheu';
+    if (w === 3) return m === 'matrioscas' ? 'Oitenta jogadas sem ninguém fechar' : m === 'infinito' ? 'A mesma posição repetiu-se três vezes' : 'O tabuleiro encheu';
     const you = (p) => cpu() && p === 1, who = (p) => (cpu() ? 'O computador' : TTT.theName(nameOf(p)));
     if (m === 'selvagem') { const x = s.b[s.l[0]] === 1 ? 'X' : 'O'; return you(mover) ? `Puseste o terceiro ${x} em linha` : `${who(mover)} pôs o terceiro ${x} em linha`; }
     if (m === 'invertido') return you(mover) ? 'Fizeste três em linha, e aqui isso perde' : `${who(mover)} fez três em linha, e aqui isso perde`;
@@ -266,7 +266,7 @@ async function tip() {
     const r = await ask('think', { s });
     if (t !== ticket || G.s !== s) return;
     G.thinking = false; G.helped = true; G.tip = r.m;
-    if (s.m === 'ultimate') aim = r.m;
+    aim = s.m === 'ultimate' ? r.m : -1;
     if (s.m === 'selvagem') G.wild = r.m < 9 ? 1 : 2;
     if (s.m === 'matrioscas') G.sel = r.m < 27 ? r.m / 9 | 0 : 3 + ((r.m - 27) / 9 | 0);
     render();
@@ -348,6 +348,19 @@ function fly() {
     f.className = 'flight' + (cpu() && s.t === 2 ? '' : ' is-red'); box.append(f); flight = f;
     f.animate([{ ...a, opacity: 1 }, { ...a, opacity: 1, offset: .2 }, { ...b, opacity: 1, offset: .8 }, { ...b, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.4, 0, .2, 1)' }).onfinish = () => f.remove();
 }
+// Matrioscas: o que está por baixo da peça escolhida, e se tirá-la dá a linha ao outro
+const under = (b, c) => { const z = size3(b, c); for (let i = z - 1; i >= 0; i--) if (b[c * 3 + i]) return { z: i, p: b[c * 3 + i] }; return null; };
+function nestText(s) {
+    if (G.sel === null) return 'Escolhe o tamanho em baixo, ou toca numa peça tua.';
+    if (G.sel < 3) return 'Agora escolhe a casa.';
+    const other = inText(3 - s.t);
+    if (aim >= 0) return `Aqui destapas a linha e ganha ${other}. Toca outra vez para jogar.`;
+    const u = under(s.b, G.sel - 3), all = moves(s).filter((m) => m > 26 && ((m - 27) / 9 | 0) === G.sel - 3), bad = all.filter((m) => exposes(s, m)).length;
+    if (bad) return bad === all.length ? `Se tirares esta peça, ganha ${other}.` : `Esta peça tapa uma linha: nas casas a tracejado ganha ${other}.`;
+    if (!u) return 'Agora escolhe a casa.';
+    const size = ['pequena', 'média'][u.z];
+    return u.p === s.t ? `Por baixo tens uma peça ${size}${cpu() ? ' tua' : ''}. Agora escolhe a casa.` : `Por baixo está uma peça ${size} ${cpu() ? 'do computador' : TTT.ofName(nameOf(u.p))}. Agora escolhe a casa.`;
+}
 function hintText(s, mine) {
     if (G.review) {
         const q = G.review.seen[G.review.i];
@@ -357,7 +370,9 @@ function hintText(s, mine) {
     if (s.m === 'ultimate') return guideText(s, mine);
     if (!mine) return '';
     const n = G.best > 1 && !G.moves.length ? `Série: ${G.series.join(' a ')}, à melhor de ${G.best}. ` : '';
-    if (s.m === 'matrioscas') return G.sel === null ? 'Escolhe o tamanho em baixo, ou toca numa peça tua.' : 'Agora escolhe a casa.';
+    if (s.m === 'matrioscas') return nestText(s);
+    if (barred(s)) return s.m === 'selvagem' ? 'A primeira jogada não pode ser no centro.' : 'Quem começa só pode usar o centro à terceira jogada.';
+    if (s.seen === 2) return 'Esta posição já apareceu duas vezes. À terceira é empate.';
     if (s.m === 'selvagem') return 'As peças são dos dois: escolhe X ou O.';
     if (s.m === 'invertido') return 'Não faças três em linha.';
     if (s.m === 'infinito' && s.q[s.t - 1].length === 3) return 'A peça a tracejado sai quando jogares.';
@@ -387,20 +402,22 @@ function render() {
     // Casas
     const ahead = m === 'ultimate' && mine && aim >= 0 ? play(s, aim) : null;
     $('board').className = 'board' + (mine ? ' is-playable' : '') + (line.length ? ' has-win' : '') + (line.length && m === 'invertido' ? ' is-fault' : '') + (s.w === 3 ? ' is-dim' : '') + ($('board').classList.contains('is-fresh') ? ' is-fresh' : '');
+    const lift = m === 'matrioscas' && mine && G.sel > 2 ? G.sel - 3 : -1;
     cells.forEach((el, c) => {
-        let p, z = -1, under = false;
-        if (m === 'matrioscas') { z = size3(s.b, c); p = top3(s.b, c); under = z > 0 && !!(s.b[c * 3] || (z > 1 && s.b[c * 3 + 1])); } else p = s.b[c];
-        const aimed = !!ahead && c === aim, sy = p ? symOf(p) : aimed ? symOf(s.t) : '', key = sy && sy + p + z;
-        if (shown[c] !== key) { shown[c] = key; el.innerHTML = sy ? `<span aria-hidden="true">${glyph(sy)}</span>` : ''; el.style.setProperty('--d', (c / 7 | 0) + 1); }
+        let p, z = -1, hides = false;
+        if (m === 'matrioscas') { z = size3(s.b, c); p = top3(s.b, c); hides = !!under(s.b, c); } else p = s.b[c];
+        const aimed = !!ahead && c === aim, sy = p ? symOf(p) : aimed ? symOf(s.t) : '', u = c === lift ? under(s.b, c) : null, key = sy && sy + p + z + (u ? '+' + u.p + u.z : '');
+        if (shown[c] !== key) { shown[c] = key; el.innerHTML = sy ? `<span aria-hidden="true">${glyph(sy)}</span>` + (u ? `<i class="below z${u.z} p${u.p}" aria-hidden="true">${glyph(symOf(u.p))}</i>` : '') : ''; el.style.setProperty('--d', (c / 7 | 0) + 1); }
         const can = legal.has(moveFor(c)) || (mine && m === 'matrioscas' && p === s.t);
         let k = 'cell' + el.dataset.k + (p ? ' is-filled p' + p : mine && can ? ' is-empty' : '');
-        if (z >= 0) k += ' z' + z; if (under) k += ' has-under';
+        if (z >= 0) k += ' z' + z; if (hides && c !== lift) k += ' has-under';
         if (c === placed) k += ' is-placed'; if (line.includes(c)) k += ' is-win'; if (s.p === c) k += ' is-last'; if (c === best) k += ' is-best'; if (aimed) k += ' is-aim';
         if (m === 'infinito' && p && !s.w && s.q[p - 1].length === 3 && s.q[p - 1][0] === c) k += p === s.t ? ' is-leaving' : ' is-old';
         if (m === 'matrioscas' && G.sel === 3 + c) k += ' is-picked'; if (m === 'gravidade' && mine && c % 7 === hoverCol) k += ' is-col';
+        if (c === 4 && mine && barred(s)) k += ' is-barred'; if (lift >= 0 && legal.has(moveFor(c)) && exposes(s, moveFor(c))) k += ' is-risk' + (aim === c ? ' is-sure' : '');
         if (el.className !== k) el.className = k;
         el.dataset.ghost = m === 'selvagem' ? side(G.wild).toUpperCase() : m === 'gravidade' || m === 'matrioscas' || SYMBOLS[symOf(s.t)][2] ? '' : SYMBOLS[symOf(s.t)][0];
-        const [r, x] = pos(c); el.setAttribute('aria-label', `linha ${r + 1}, coluna ${x + 1}, ${p ? SYMBOLS[sy][0] : 'vazia'}${line.includes(c) ? ', linha vencedora' : ''}`);
+        const [r, x] = pos(c); el.setAttribute('aria-label', `linha ${r + 1}, coluna ${x + 1}, ${p ? SYMBOLS[sy][0] : 'vazia'}${line.includes(c) ? ', linha vencedora' : ''}${c === 4 && mine && barred(s) ? ', fechada nesta jogada' : ''}`);
         el.setAttribute('aria-disabled', String(!can));
     });
     if (m === 'ultimate') [...$('cells').children].forEach((el, g) => {
@@ -432,12 +449,13 @@ function tap(c) {
     const m = moveFor(c);
     if (moves(G.s).includes(m)) {
         // Com o dedo não há apontar: o primeiro toque mostra o destino, o segundo joga
-        if (G.s.m === 'ultimate' && touch && aim !== c) { nag = false; aim = c; render(); } else doMove(m);
+        // Uma jogada que dá a vitória ao outro confirma-se sempre
+        if (((G.s.m === 'ultimate' && touch) || exposes(G.s, m)) && aim !== c) { nag = false; aim = c; render(); } else doMove(m);
     } else if (G.s.m === 'ultimate') {
         if (G.s.x < 0 || G.s.x === (c / 9 | 0)) return;
         aim = -1; nag = true; render(); const el = $('cells').children[G.s.x]; void el.offsetWidth; el.classList.add('is-nudge');
     }
-    else if (G.s.m === 'matrioscas' && top3(G.s.b, c) === G.s.t) { G.sel = G.sel === 3 + c ? null : 3 + c; G.tip = null; render(); }
+    else if (G.s.m === 'matrioscas' && top3(G.s.b, c) === G.s.t) { G.sel = G.sel === 3 + c ? null : 3 + c; G.tip = null; aim = -1; render(); }
 }
 const point = (c) => { if (G?.s.m !== 'ultimate') return; if (c >= 0 && !(myTurn() && moves(G.s).includes(c))) c = -1; if (c !== aim) { aim = c; render(); } };
 $('cells').addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; });
@@ -456,7 +474,7 @@ $('tray').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !myTurn()) return;
     const q = b.dataset.w ? `[data-w="${b.dataset.w}"]` : `[data-z="${b.dataset.z}"]`;
     if (b.dataset.w) G.wild = +b.dataset.w; else G.sel = G.sel === +b.dataset.z ? null : +b.dataset.z;
-    G.tip = null; render(); $('tray').querySelector(q)?.focus({ preventScroll: true });
+    G.tip = null; aim = -1; render(); $('tray').querySelector(q)?.focus({ preventScroll: true });
 });
 // Teclas 1 a 9: jogar na casa com esse número, nos tabuleiros de nove casas.
 document.addEventListener('keydown', (e) => {

@@ -11,6 +11,8 @@ A tic-tac-toe game built with plain HTML, CSS and JavaScript. The interface is i
 - Player profile with levels, unlockable pieces, achievements, statistics per mode and recent games
 - Daily challenge, optional time per move, and best of 3 or 5
 - In ultimate, pointing at a square shows which board it sends the other player to. On a touch screen, the first tap shows it and the second plays
+- In infinite and shared pieces, whoever starts cannot use the centre at first, since they could then force a win. In infinite, the same position three times is a draw
+- In nesting pieces, picking up a piece shows what is under it, and a move that uncovers the other player's line asks for confirmation
 - Undo, hints, and a review of the finished game that marks the better moves
 - The game says who closed the line and why that wins or loses
 - Profile, scores, settings and the game in progress are saved in Local Storage
